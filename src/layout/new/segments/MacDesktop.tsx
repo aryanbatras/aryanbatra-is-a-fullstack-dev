@@ -123,7 +123,6 @@ import {
   setFolderStyle,
 } from "@/utils/finderStorage";
 import { installClipboardWatcher } from "@/utils/clipboardHistory";
-import { spawnSheep } from "@/utils/sheep";
 import {
   blobToDataUrl,
   isCapturing,
@@ -1087,12 +1086,6 @@ const MOBILE_BP = 768;
     // Real macOS never fires a "Welcome" notification on unlock — the
     // machine simply appears. Just drop the lock screen.
     setLocked(false);
-    // Fun eSheep auto-spawn on first unlock — surprise visitor!
-    const firstVisit = !window.localStorage.getItem("aryan-os-seen-sheep");
-    if (firstVisit) {
-      window.localStorage.setItem("aryan-os-seen-sheep", "1");
-      window.setTimeout(() => spawnSheep(true), 1200);
-    }
   };
 
   const quitApp = (appId: string) => {
@@ -1999,8 +1992,8 @@ const MOBILE_BP = 768;
               key={it.id}
               type="button"
               className={`${styles.desktopIcon} ${
-                it.id === "resume" ? styles.desktopIconFeatured : ""
-              } ${draggingId === it.id ? styles.desktopIconDragging : ""}`}
+                draggingId === it.id ? styles.desktopIconDragging : ""
+              }`}
               style={{
                 "--cell": `${iconPitch}px`,
                 transform: `translate(${finalPos.x}px, ${finalPos.y}px)${
@@ -2544,18 +2537,6 @@ const MOBILE_BP = 768;
               }}
             >
               {capturing ? "Stop Screen Capture…" : "Capture Screen…"}
-            </button>
-            {/* eSheep — daedalOS's desktop pet (also `esheep` in the Run dialog). */}
-            <button
-              type="button"
-              className={styles.contextItem}
-              onClick={() => {
-                setContextMenu(null);
-                sounds.pop();
-                spawnSheep(true);
-              }}
-            >
-              Spawn a Sheep
             </button>
             <div className={styles.dropdownSeparator} />
             <button

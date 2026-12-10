@@ -1028,39 +1028,6 @@
   box-shadow: 0 0 16px rgba(255, 255, 255, 0.06);
 }
 
-/* The featured Resume icon — pinned to the top-left of the wallpaper, set
-   apart from the right-anchored grid with an accent ring + soft glow so it
-   reads as the portfolio's centrepiece. */
-.desktopIconFeatured .desktopIconBox {
-  border-radius: 16px;
-  padding: 10px 14px 8px;
-  background: radial-gradient(
-    120% 120% at 30% 20%,
-    rgba(255, 255, 255, 0.2),
-    rgba(255, 255, 255, 0.05) 70%
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 8px 28px rgba(0, 0, 0, 0.35);
-}
-
-.desktopIconFeatured .desktopIconLabel {
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.desktopIconFeatured::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border-radius: 20px;
-  border: 1.5px solid var(--accent, rgba(10, 132, 255, 0.9));
-  box-shadow:
-    0 0 18px var(--accent, rgba(10, 132, 255, 0.9)),
-    inset 0 0 14px rgba(255, 255, 255, 0.12);
-  pointer-events: none;
-}
-
 .desktopIconDragging {
   z-index: 40;
   transform-origin: center;

@@ -929,9 +929,7 @@ TIPS
   · Right-click the desktop — Clean Up / Sort By (icons snap to a grid
                     and never overlap; drag an icon and it snaps into place),
                     Capture Screen… to record a video of the machine
-                    (saved to Documents), and Spawn a Sheep — the classic
-                    eSheep desktop pet wanders your desktop (or run
-                    \`esheep\` in the Run dialog / Terminal)
+                    (saved to Documents)
   · Hover a running app's Dock icon — a live peek preview of its windows
                     appears above the shelf (daedalOS's taskbar peek)
   · Settings → Wallpaper → Menu Bar Clock — NTP Time syncs the clock to a

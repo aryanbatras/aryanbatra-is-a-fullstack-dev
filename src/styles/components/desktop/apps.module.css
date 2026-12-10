@@ -1473,6 +1473,9 @@
   min-height: 0;
   position: relative;
   color: #f5f5f7;
+  /* Readability first: the window glass stays, but Finder's own pane is
+     opaque enough that filenames never disappear into the wallpaper. */
+  background: rgba(20, 22, 30, 0.88);
   outline: none;
 }
 
@@ -1486,7 +1489,7 @@
   /* Spec — Scroll Edge Effect (Hard): translucent glass strip with its own
      blur and a 0.67px hairline, so content scrolls beneath it. */
   border-bottom: none;
-  background: rgba(0, 0, 0, 0.15);
+  background: rgba(20, 22, 30, 0.94);
   backdrop-filter: blur(14px) saturate(180%);
   -webkit-backdrop-filter: blur(14px) saturate(180%);
   box-shadow: none;
@@ -1689,9 +1692,9 @@
      with a vertical sheen like the spec's Luminosity layer. */
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.06),
-    rgba(255, 255, 255, 0.025) 60%,
-    rgba(255, 255, 255, 0.05)
+    rgba(255, 255, 255, 0.08),
+    rgba(255, 255, 255, 0.035) 60%,
+    rgba(255, 255, 255, 0.06)
   );
   box-shadow: none;
   padding: 10px 8px;

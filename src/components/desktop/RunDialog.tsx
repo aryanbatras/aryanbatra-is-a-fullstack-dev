@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DESKTOP_APPS } from "@/constants/desktop";
-import { spawnSheep } from "@/utils/sheep";
 import { sounds } from "@/utils/sounds";
 import styles from "@/styles/components/desktop/MacDesktop.module.css";
 
@@ -99,16 +98,6 @@ export default function RunDialog({ onClose, onOpenApp }: RunDialogProps) {
   const run = () => {
     const raw = value.trim();
     if (!raw) return;
-    // daedalOS special case: `esheep` / `sheep` spawn a desktop pet.
-    if (/^esheep|sheep$/i.test(raw)) {
-      const next = [raw, ...history.filter((h) => h !== raw)];
-      setHistory(next);
-      saveHistory(next);
-      sounds.pop();
-      spawnSheep(true).catch(() => setError("eSheep failed to load."));
-      onClose();
-      return;
-    }
     const match = resolveApp(raw);
     if (!match) {
       setError(`“${raw}” is not an app on this machine.`);
@@ -159,7 +148,7 @@ export default function RunDialog({ onClose, onOpenApp }: RunDialogProps) {
                 if (e.key === "Enter") run();
                 if (e.key === "Escape") onClose();
               }}
-              placeholder="e.g. Finder, cmd, esheep, mspaint…"
+              placeholder="e.g. Finder, cmd, mspaint…"
               autoComplete="off"
               spellCheck={false}
               aria-label="App to open"

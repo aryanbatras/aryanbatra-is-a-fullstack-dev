@@ -111,7 +111,6 @@ const CDN = {
   KIWIIRC: { local: "/aryan/apps/kiwiirc" },
   SEVENZIP: { local: "/aryan/apps/7zip" },
   JSDOS: { local: "/aryan/games/jsdos" },
-  ESHEEP: { local: "/aryan/apps/esheep" },
 } as const;
 
 export default CDN;

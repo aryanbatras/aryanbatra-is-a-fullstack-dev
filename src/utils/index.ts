@@ -48,5 +48,4 @@ export { unarchive } from "./unarchive";
 // System utilities
 export { installClipboardWatcher } from "./clipboardHistory";
 export { startScreenCapture, stopScreenCapture, isCapturing, blobToDataUrl } from "./screenCapture";
-export { spawnSheep } from "./sheep";
 export { getNtpAdjustedTime as ntpTime } from "./ntp";

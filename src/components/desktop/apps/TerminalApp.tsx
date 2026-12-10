@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { DESKTOP_APPS, TERMINAL_COMMANDS } from "@/constants/desktop";
-import { spawnSheep } from "@/utils/sheep";
 import { getPyodide, runPython } from "@/utils/pyodide";
 import { WEATHER_DESC } from "@/hooks/useLiveWeather";
 import useSystemInfo from "@/hooks/useSystemInfo";
@@ -402,16 +401,6 @@ export default function TerminalApp({ onOpenApp }: TerminalAppProps) {
     if (name === "sudo") {
       setLines(next);
       cmdSudo();
-      return;
-    }
-    // eSheep — daedalOS's desktop pet (also in the Run dialog / context menu).
-    if (name === "sheep" || name === "esheep") {
-      setLines(next);
-      spawnSheep(true)
-        .then(() =>
-          push({ text: "A sheep has joined your desktop. Right-click the desktop for more." }),
-        )
-        .catch(() => push({ text: "eSheep failed to load.", error: true }));
       return;
     }
     // pip install — install Python packages via micropip.
