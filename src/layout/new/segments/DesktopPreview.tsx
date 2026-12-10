@@ -85,8 +85,9 @@ export default function DesktopPreview() {
           onLaunch={() => {}}
           onQuit={() => {}}
           onRestore={() => {}}
-          onEmptyTrash={() => {}}
+          onOpenBin={() => {}}
           onEmptyTrashRequest={() => {}}
+          onTrashItems={() => {}}
           dockSize={44}
           dockMagnify={false}
         />

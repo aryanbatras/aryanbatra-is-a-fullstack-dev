@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import LiquidGlass from "@/components/desktop/LiquidGlass";
 import WidgetStack from "@/components/desktop/WidgetStack";
 import { sounds } from "@/utils/sounds";
-import { SCRUB_VIDEO_A } from "@/constants/video";
 import type { ClockStyle, WidgetStyle } from "@/constants/desktop";
 import type { WallpaperTint } from "@/hooks/useWallpaperTint";
 import styles from "@/styles/components/desktop/MacDesktop.module.css";
@@ -15,10 +13,6 @@ interface LockScreenProps {
   /** Tahoe Icon & Widget Style — forwarded to the lock-screen widgets. */
   widgetStyle?: WidgetStyle;
   tint?: WallpaperTint | null;
-  /** Power menu (top-right of the real lock screen). */
-  onSleep?: () => void;
-  onRestart?: () => void;
-  onShutDown?: () => void;
   /** Display brightness 0-100 — clicking the screen after Sleep wakes it. */
   brightness?: number;
   onWake?: () => void;
@@ -97,18 +91,12 @@ export default function LockScreen({
   clockStyle = "default",
   widgetStyle = "default",
   tint = null,
-  onSleep,
-  onRestart,
-  onShutDown,
   brightness = 100,
   onWake,
 }: LockScreenProps) {
   const [now, setNow] = useState(new Date());
   const [showWidgets, setShowWidgets] = useState(false);
-  const [powerOpen, setPowerOpen] = useState(false);
-  const [showVideo, setShowVideo] = useState(false);
   const [swipeY, setSwipeY] = useState(0);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const touchStartY = useRef<number | null>(null);
 
   // Swipe-up gesture for mobile unlock
@@ -139,19 +127,6 @@ export default function LockScreen({
   const loginAsGuest = () => {
     sounds.unlock();
     onUnlock();
-  };
-
-  // Watch the showreel at 1.5x speed, then return to lock screen.
-  const openWatchVideo = () => {
-    setShowVideo(true);
-  };
-
-  const closeWatchVideo = () => {
-    if (videoRef.current) {
-      videoRef.current.pause();
-      videoRef.current.currentTime = 0;
-    }
-    setShowVideo(false);
   };
 
   const time = now.toLocaleTimeString(undefined, {
@@ -194,72 +169,6 @@ export default function LockScreen({
           wallpaper — macOS never frosts the lock-screen wallpaper itself. */}
       <div className={styles.lockScrim} aria-hidden />
 
-      {/* Top bar — Watch Original Video on the left, power menu on the right. */}
-      <div className={styles.lockTopBar}>
-        {/* Top-left: Watch Original Video button. */}
-        <div className={styles.lockWatchVideoWrap} onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            className={styles.lockTopBtn}
-            onClick={openWatchVideo}
-            aria-label="Watch Original Video"
-          >
-            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none" />
-            </svg>
-            <span style={{ marginLeft: 5, fontSize: 11, fontWeight: 500 }}>Watch Video</span>
-          </button>
-        </div>
-        {/* Top-right: power menu (Sleep / Restart / Shut Down). */}
-        <div className={styles.lockPowerWrap} onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            className={styles.lockTopBtn}
-            onClick={() => setPowerOpen((v) => !v)}
-            aria-label="Power options"
-          >
-            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-              <path d="M8 1.8v5.4" />
-              <path d="M12.4 3.6a6 6 0 1 1-8.8 0" />
-            </svg>
-          </button>
-          {powerOpen && (
-            <div className={styles.lockPowerMenu}>
-              <button
-                type="button"
-                className={styles.lockPowerItem}
-                onClick={() => {
-                  setPowerOpen(false);
-                  onSleep?.();
-                }}
-              >
-                Sleep
-              </button>
-              <button
-                type="button"
-                className={styles.lockPowerItem}
-                onClick={() => {
-                  setPowerOpen(false);
-                  onRestart?.();
-                }}
-              >
-                Restart…
-              </button>
-              <button
-                type="button"
-                className={styles.lockPowerItem}
-                onClick={() => {
-                  setPowerOpen(false);
-                  onShutDown?.();
-                }}
-              >
-                Shut Down…
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
       {/* Big thin clock + date near the top of the screen. */}
       <div className={styles.lockClockArea} onClick={(e) => e.stopPropagation()}>
         <button
@@ -300,18 +209,6 @@ export default function LockScreen({
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.lockAvatar} aria-hidden>
-          {/* Liquid glass ring behind the avatar — refractive squircle rim
-              refracting the wallpaper (Chrome), blurred fallback elsewhere. */}
-          <LiquidGlass
-            id="lg-lock-avatar"
-            radius={46}
-            bezel={15}
-            surface="squircle"
-            thickness={4.5}
-            maxShift={9}
-            highlight={0.8}
-            className={styles.lockAvatarShape}
-          />
           <img
             src={OWNER.avatar}
             alt=""
@@ -340,38 +237,6 @@ export default function LockScreen({
       {showWidgets && (
         <div className={styles.lockWidgets} onClick={(e) => e.stopPropagation()}>
           <WidgetStack widgetStyle={widgetStyle} tint={tint} />
-        </div>
-      )}
-
-      {/* Full-screen showreel video overlay — plays at 3× then returns. */}
-      {showVideo && (
-        <div
-          className={styles.videoOverlay}
-          onClick={closeWatchVideo}
-        >
-          <video
-            ref={videoRef}
-            src={SCRUB_VIDEO_A}
-            poster="/aryan/poster_a.webp"
-            className={styles.videoOverlayPlayer}
-            autoPlay
-            playsInline
-            onLoadedData={() => {
-              if (videoRef.current) videoRef.current.playbackRate = 3;
-            }}
-            onEnded={closeWatchVideo}
-          />
-          <button
-            type="button"
-            className={styles.videoOverlayClose}
-            onClick={closeWatchVideo}
-            aria-label="Close video"
-          >
-            <svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <line x1="4" y1="4" x2="12" y2="12" />
-              <line x1="12" y1="4" x2="4" y2="12" />
-            </svg>
-          </button>
         </div>
       )}
     </div>

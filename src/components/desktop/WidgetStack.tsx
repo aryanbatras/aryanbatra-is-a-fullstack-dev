@@ -201,12 +201,12 @@ export default function WidgetStack({
             setDragId(null);
           }}
         >
-          {editing && (
+          {onRemove && (
             <button
               type="button"
               className={styles.widgetRemove}
               aria-label={`Remove ${WIDGET_META[id].label} widget`}
-              onClick={() => onRemove?.(id)}
+              onClick={() => onRemove(id)}
             >
               ×
             </button>

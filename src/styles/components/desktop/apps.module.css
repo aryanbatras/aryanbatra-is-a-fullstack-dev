@@ -1801,6 +1801,28 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
+/* Real picture thumbnails — no white tile behind them. */
+.finderThumb {
+  width: 46px;
+  height: 42px;
+  border-radius: 8px;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.finderThumbSmall {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
+}
+
 .finderFileName {
   font-size: 12px;
   text-align: center;
@@ -6497,6 +6519,12 @@
     width: 56px;
     height: 56px;
     border-radius: 14px;
+  }
+
+  .finderThumb {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
   }
 
   .finderFileName {

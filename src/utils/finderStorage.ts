@@ -17,6 +17,8 @@ export interface CustomFile {
   createdAt: string;
   /** Parent custom folder id (folders keep their files, like real Finder). */
   folderId?: string;
+  /** Built-in Finder location when this file sits outside a custom folder. */
+  location?: string;
 }
 
 export interface CustomFolder {
@@ -29,6 +31,8 @@ export interface CustomFolder {
   emoji?: string;
   /** Parent custom folder id — folders nest like real Finder (undefined = Documents). */
   folderId?: string;
+  /** Built-in Finder location when this folder sits outside a custom folder. */
+  location?: string;
 }
 
 export interface DroppedPhoto {
@@ -73,33 +77,46 @@ function uid(prefix: string) {
 export function readFolders(): CustomFolder[] {
   // Folders and files share one localStorage array — disambiguate by id
   // prefix, otherwise every dropped file also shows up as a phantom folder.
-  return read<CustomFolder[]>(FS_KEY, []).filter(
-    (f) => f && typeof f.id === "string" && f.id.startsWith("folder-"),
-  );
+  return read<CustomFolder[]>(FS_KEY, [])
+    .filter((f) => f && typeof f.id === "string" && f.id.startsWith("folder-"))
+    .map((f) => ({ ...f, location: f.location ?? "Documents" }));
 }
 
 export function readFiles(): CustomFile[] {
-  return read<CustomFile[]>(FS_KEY, []).filter(
-    (f) => f && typeof f.id === "string" && f.id.startsWith("file-"),
-  );
+  return read<CustomFile[]>(FS_KEY, [])
+    .filter((f) => f && typeof f.id === "string" && f.id.startsWith("file-"))
+    .map((f) => ({ ...f, location: f.location ?? "Documents" }));
 }
 
 function saveAll(folders: CustomFolder[], files: CustomFile[]) {
   write(FS_KEY, [...folders, ...files]);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("aryanos:fs"));
+  }
 }
 
-export function addFolder(name: string, folderId?: string): CustomFolder {
+export function addFolder(
+  name: string,
+  folderId?: string,
+  location = "Documents",
+): CustomFolder {
   const folder: CustomFolder = {
     id: uid("folder"),
     name,
     createdAt: new Date().toISOString(),
     folderId,
+    location: folderId ? undefined : location,
   };
   saveAll([...readFolders(), folder], readFiles());
   return folder;
 }
 
-export function addFile(name: string, content = "", folderId?: string): CustomFile {
+export function addFile(
+  name: string,
+  content = "",
+  folderId?: string,
+  location = "Documents",
+): CustomFile {
   const kind = kindOf(name);
   const file: CustomFile = {
     id: uid("file"),
@@ -108,6 +125,7 @@ export function addFile(name: string, content = "", folderId?: string): CustomFi
     content,
     createdAt: new Date().toISOString(),
     folderId,
+    location: folderId ? undefined : location,
   };
   saveAll(readFolders(), [...readFiles(), file]);
   return file;
@@ -128,15 +146,19 @@ function copyName(name: string): string {
   return `${name} copy`;
 }
 
-/** Move a file into a folder (undefined = Documents root). */
-export function moveFileToFolder(id: string, folderId?: string) {
-  const files = readFiles().map((f) => (f.id === id ? { ...f, folderId } : f));
+/** Move a file into a folder (undefined = the current built-in location). */
+export function moveFileToFolder(id: string, folderId?: string, location?: string) {
+  const files = readFiles().map((f) =>
+    f.id === id
+      ? { ...f, folderId, ...(folderId ? {} : { location: location ?? "Documents" }) }
+      : f,
+  );
   saveAll(readFolders(), files);
 }
 
-/** Move a folder into another folder (undefined = Documents root). Prevents
+/** Move a folder into another folder (undefined = the current built-in location). Prevents
  *  a folder from becoming its own descendant. */
-export function moveFolderTo(id: string, folderId?: string) {
+export function moveFolderTo(id: string, folderId?: string, location?: string) {
   if (folderId === id) return;
   const all = readFolders();
   // Walk up the chain — if moving INTO this folder's own subtree, refuse.
@@ -145,11 +167,18 @@ export function moveFolderTo(id: string, folderId?: string) {
     if (cursor === id) return;
     cursor = all.find((f) => f.id === cursor)?.folderId;
   }
-  saveAll(all.map((f) => (f.id === id ? { ...f, folderId } : f)), readFiles());
+  saveAll(
+    all.map((f) =>
+      f.id === id
+        ? { ...f, folderId, ...(folderId ? {} : { location: location ?? "Documents" }) }
+        : f,
+    ),
+    readFiles(),
+  );
 }
 
 /** Duplicate a file into a folder (daedalOS copy). */
-export function copyFileTo(id: string, folderId?: string) {
+export function copyFileTo(id: string, folderId?: string, location?: string) {
   const src = readFiles().find((f) => f.id === id);
   if (!src) return;
   const copy: CustomFile = {
@@ -157,13 +186,14 @@ export function copyFileTo(id: string, folderId?: string) {
     id: uid("file"),
     name: copyName(src.name),
     folderId,
+    location: folderId ? undefined : location ?? src.location ?? "Documents",
     createdAt: new Date().toISOString(),
   };
   saveAll(readFolders(), [...readFiles(), copy]);
 }
 
 /** Duplicate a folder and everything inside it (files + nested folders). */
-export function copyFolderTo(id: string, folderId?: string) {
+export function copyFolderTo(id: string, folderId?: string, location?: string) {
   const src = readFolders().find((f) => f.id === id);
   if (!src) return;
   const copy: CustomFolder = {
@@ -172,6 +202,7 @@ export function copyFolderTo(id: string, folderId?: string) {
     name: copyName(src.name),
     createdAt: new Date().toISOString(),
     folderId,
+    location: folderId ? undefined : location ?? src.location ?? "Documents",
   };
   // Copy nested folders recursively, remapping each child's parent to the copy.
   const idMap = new Map<string, string>([[src.id, copy.id]]);
@@ -231,6 +262,133 @@ export function deleteFolder(id: string) {
     allFolders.filter((f) => !doomed.has(f.id)),
     readFiles().filter((f) => !(f.folderId && doomed.has(f.folderId))),
   );
+}
+
+/* ---------------------------------- bin ---------------------------------- */
+
+const TRASH_KEY = "aryanos.trash";
+
+/** Read-only built-in items (Resume.pdf, showreel.mp4…) need a snapshot so
+ *  the Bin can show them after they leave their folder. */
+export interface TrashedStaticFile {
+  id: string;
+  name: string;
+  kind: string;
+  icon: string;
+  size: string;
+  appId: string;
+  src?: string;
+  url?: string;
+  createdAt?: string;
+}
+
+export interface TrashRecord {
+  id: string;
+  type: "file" | "folder" | "static";
+  name: string;
+  deletedAt: string;
+  file?: CustomFile;
+  folder?: CustomFolder;
+  folders?: CustomFolder[];
+  files?: CustomFile[];
+  staticFile?: TrashedStaticFile;
+}
+
+export function readTrash(): TrashRecord[] {
+  return read<TrashRecord[]>(TRASH_KEY, []).filter(
+    (r) => r && typeof r.id === "string",
+  );
+}
+
+function writeTrash(records: TrashRecord[]) {
+  write(TRASH_KEY, records);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("aryanos:fs"));
+  }
+}
+
+export function moveFileToTrash(id: string): TrashRecord | null {
+  const file = readFiles().find((f) => f.id === id);
+  if (!file) return null;
+  const record: TrashRecord = {
+    id: uid("bin"),
+    type: "file",
+    name: file.name,
+    deletedAt: new Date().toISOString(),
+    file,
+  };
+  saveAll(
+    readFolders(),
+    readFiles().filter((f) => f.id !== id),
+  );
+  writeTrash([...readTrash(), record]);
+  return record;
+}
+
+export function moveFolderToTrash(id: string): TrashRecord | null {
+  const allFolders = readFolders();
+  const root = allFolders.find((f) => f.id === id);
+  if (!root) return null;
+  const doomed = new Set<string>([id]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const f of allFolders) {
+      if (f.folderId && doomed.has(f.folderId) && !doomed.has(f.id)) {
+        doomed.add(f.id);
+        grew = true;
+      }
+    }
+  }
+  const allFiles = readFiles();
+  const record: TrashRecord = {
+    id: uid("bin"),
+    type: "folder",
+    name: root.name,
+    deletedAt: new Date().toISOString(),
+    folder: root,
+    folders: allFolders.filter((f) => f.id !== id && doomed.has(f.id)),
+    files: allFiles.filter((f) => f.folderId && doomed.has(f.folderId)),
+  };
+  saveAll(
+    allFolders.filter((f) => !doomed.has(f.id)),
+    allFiles.filter((f) => !(f.folderId && doomed.has(f.folderId))),
+  );
+  writeTrash([...readTrash(), record]);
+  return record;
+}
+
+export function moveStaticToTrash(file: TrashedStaticFile): TrashRecord {
+  const existing = readTrash().find((r) => r.staticFile?.id === file.id);
+  if (existing) return existing;
+  const record: TrashRecord = {
+    id: uid("bin"),
+    type: "static",
+    name: file.name,
+    deletedAt: new Date().toISOString(),
+    staticFile: file,
+  };
+  writeTrash([...readTrash(), record]);
+  return record;
+}
+
+export function putBackTrash(trashId: string) {
+  const records = readTrash();
+  const record = records.find((r) => r.id === trashId);
+  if (!record) return;
+  if (record.type === "file" && record.file) {
+    saveAll(readFolders(), [...readFiles(), record.file]);
+  } else if (record.type === "folder" && record.folder) {
+    saveAll(
+      [...readFolders(), record.folder, ...(record.folders ?? [])],
+      [...readFiles(), ...(record.files ?? [])],
+    );
+  }
+  writeTrash(records.filter((r) => r.id !== trashId));
+}
+
+export function emptyTrash() {
+  writeTrash([]);
 }
 
 export function renameFolder(id: string, name: string) {

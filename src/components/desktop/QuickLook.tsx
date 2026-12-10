@@ -59,6 +59,15 @@ export default function QuickLook({ file, onClose }: QuickLookProps) {
         </div>
       );
     }
+    if (file.kind === "Image" && file.src) {
+      return (
+        <img
+          src={file.src}
+          alt={file.name}
+          className={styles.quickLookMedia}
+        />
+      );
+    }
     if (file.kind === "PDF Document") {
       return (
         <div className={styles.quickLookDoc}>

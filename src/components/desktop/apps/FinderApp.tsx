@@ -26,6 +26,7 @@ import {
   Search,
   TerminalSquare,
   Trash2,
+  Undo2,
   Wallpaper,
   X,
 } from "lucide-react";
@@ -48,18 +49,22 @@ import {
   addFolder,
   copyFileTo,
   copyFolderTo,
-  deleteFile,
-  deleteFolder,
   downloadText,
   downloadUrl,
   moveFileToFolder,
+  moveFileToTrash,
   moveFolderTo,
+  moveFolderToTrash,
+  moveStaticToTrash,
+  putBackTrash,
   readFiles,
   readFolders,
+  readTrash,
   renameFile,
   renameFolder,
   type CustomFile,
   type CustomFolder,
+  type TrashRecord,
 } from "@/utils/finderStorage";
 import {
   bytesToDataUrl,
@@ -108,6 +113,10 @@ export interface FinderFile {
   archiveType?: "zip" | "iso";
   /** Full path of the entry inside the archive. */
   archivePath?: string;
+  /** Record id in the Bin. */
+  trashId?: string;
+  /** This row is a Bin item. */
+  trashed?: boolean;
 }
 
 /** Finder rows for the web shortcuts (opened in the Browser app). */
@@ -173,7 +182,7 @@ const FILE_SETS: Record<string, FinderFile[]> = {
 };
 
 const FAVOURITES = ["Recents", "Applications", "Desktop", "Documents", "Downloads", "Projects"];
-const LOCATIONS = ["Pictures", "Desktop SSD", "Desktop Cloud"];
+const LOCATIONS = ["Pictures", "Desktop SSD", "Desktop Cloud", "Bin"];
 
 /** Sidebar icons — the real Finder draws each location with a system icon. */
 const SIDEBAR_ICONS: Record<string, React.ReactNode> = {
@@ -186,6 +195,7 @@ const SIDEBAR_ICONS: Record<string, React.ReactNode> = {
   Pictures: <ImageIcon size={13} />,
   "Desktop SSD": <HardDrive size={13} />,
   "Desktop Cloud": <Cloud size={13} />,
+  Bin: <Trash2 size={13} />,
 };
 
 // Projects is a real folder in the Finder: each project is an Internet
@@ -203,6 +213,19 @@ FILE_SETS["Projects"] = projects
     createdAt: p.sortDate ? `${p.sortDate}T00:00:00Z` : undefined,
   }));
 
+// Applications is a real Finder location — every installed app is listed
+// here (duplicate ids in the catalog collapse to one row).
+FILE_SETS["Applications"] = DESKTOP_APPS.filter(
+  (a, i, all) => a.id !== "pdf" && all.findIndex((x) => x.id === a.id) === i,
+).map((a) => ({
+  id: `app-${a.id}`,
+  name: a.title,
+  kind: "Application",
+  icon: a.icon,
+  size: "--",
+  appId: a.id,
+}));
+
 // Showreel frames as real image files (right-click → Set as Wallpaper).
 FILE_SETS["Pictures"] = Array.from({ length: 32 }, (_, i) => ({
   id: `pic-${i + 1}`,
@@ -217,6 +240,34 @@ FILE_SETS["Pictures"] = Array.from({ length: 32 }, (_, i) => ({
 // Honest empty volumes — a real machine with nothing mounted on them yet.
 FILE_SETS["Desktop SSD"] = [];
 FILE_SETS["Desktop Cloud"] = [];
+
+/** Map one Bin record back to a Finder row (custom file, custom folder, or
+ *  the snapshot of a built-in file that left its location). */
+function trashToFinder(record: TrashRecord): FinderFile | null {
+  if (record.type === "static" && record.staticFile) {
+    return {
+      ...record.staticFile,
+      custom: false,
+      trashed: true,
+      trashId: record.id,
+    };
+  }
+  if (record.type === "file" && record.file) {
+    return {
+      ...fileToFinder(record.file),
+      trashed: true,
+      trashId: record.id,
+    };
+  }
+  if (record.type === "folder" && record.folder) {
+    return {
+      ...folderToFinder(record.folder),
+      trashed: true,
+      trashId: record.id,
+    };
+  }
+  return null;
+}
 
 type SortMode = "name" | "kind" | "size" | "date";
 
@@ -412,10 +463,11 @@ function folderToFinder(f: CustomFolder): FinderFile {
 
 interface FinderAppProps {
   onOpenApp: (appId: string, src?: string, name?: string, url?: string, content?: string) => void;
-  onLaunchpad: () => void;
   onQuickLook: (file: FinderFile) => void;
   /** daedalOS “Set as wallpaper”: images can become the desktop background. */
   onSetWallpaper?: (src: string, name: string) => void;
+  /** Ask the desktop to confirm + empty the Bin. */
+  onEmptyBin?: () => void;
   /** Open this window at a location (e.g. the Projects folder). */
   initialLocation?: string;
 }
@@ -424,9 +476,9 @@ interface FinderAppProps {
  *  (localStorage) file system for user-created folders and documents. */
 export default function FinderApp({
   onOpenApp,
-  onLaunchpad,
   onQuickLook,
   onSetWallpaper,
+  onEmptyBin,
   initialLocation,
 }: FinderAppProps) {
   const [bump, setBump] = useState(0);
@@ -434,9 +486,20 @@ export default function FinderApp({
   const customFolders = useMemo(() => readFolders(), [bump]);
   const refresh = () => setBump((b) => b + 1);
 
+  // Another window, the Dock, or the Bin changed the file system.
+  useEffect(() => {
+    const onFs = () => setBump((b) => b + 1);
+    window.addEventListener("aryanos:fs", onFs);
+    return () => window.removeEventListener("aryanos:fs", onFs);
+  }, []);
+
   // Navigation history — back / forward / up, like a real file browser.
   const [nav, setNav] = useState<{ stack: string[]; index: number }>({
-    stack: [initialLocation && FILE_SETS[initialLocation] ? initialLocation : "Recents"],
+    stack: [
+      initialLocation && (FILE_SETS[initialLocation] || initialLocation === "Bin")
+        ? initialLocation
+        : "Recents",
+    ],
     index: 0,
   });
   const current = nav.stack[nav.index];
@@ -499,6 +562,15 @@ export default function FinderApp({
     window.setTimeout(() => setClipMsg((cur) => (cur === m ? null : cur)), 1700);
   };
 
+  // Where a new item belongs when the current view is not a custom folder:
+  // the built-in location being browsed, otherwise Documents.
+  const createLocation = () => {
+    if (current.startsWith("folder:")) return undefined;
+    return ["Documents", "Desktop", "Downloads", "Pictures", "Applications", "Projects", "Desktop SSD", "Desktop Cloud"].includes(current)
+      ? current
+      : "Documents";
+  };
+
   const paste = () => {
     const clip = clipboardRef.current;
     if (!clip) return;
@@ -508,14 +580,14 @@ export default function FinderApp({
     if (clip.mode === "cut") {
       // Folders cut+paste as folders; files move into the target folder.
       const isFolder = customFolders.some((f) => f.id === clip.id);
-      if (isFolder) moveFolderTo(clip.id, folderId);
-      else moveFileToFolder(clip.id, folderId);
+      if (isFolder) moveFolderTo(clip.id, folderId, createLocation());
+      else moveFileToFolder(clip.id, folderId, createLocation());
       setCutId(null);
       flashClip(`Moved “${clip.name}” here`);
     } else {
       const isFolder = customFolders.some((f) => f.id === clip.id);
-      if (isFolder) copyFolderTo(clip.id, folderId);
-      else copyFileTo(clip.id, folderId);
+      if (isFolder) copyFolderTo(clip.id, folderId, createLocation());
+      else copyFileTo(clip.id, folderId, createLocation());
       flashClip(`Copied “${clip.name}” here`);
     }
     clipboardRef.current = null;
@@ -617,19 +689,23 @@ export default function FinderApp({
         )
         .map((e) => archiveEntryToFinder(e, owner));
     }
-    const staticSet = FILE_SETS[current] ?? HOME_FILES;
+    const trash = readTrash();
+    if (current === "Bin") {
+      return trash.map(trashToFinder).filter((f): f is FinderFile => f !== null);
+    }
+    const trashedStatic = new Set(
+      trash
+        .filter((r) => r.type === "static" && r.staticFile)
+        .map((r) => r.staticFile!.id),
+    );
+    const staticSet = (FILE_SETS[current] ?? HOME_FILES).filter(
+      (f) => !trashedStatic.has(f.id),
+    );
     if (current === "Recents") {
       return [
         ...staticSet,
         ...customFiles.map(fileToFinder),
         ...customFolders.map(folderToFinder),
-      ];
-    }
-    if (current === "Documents") {
-      return [
-        ...staticSet,
-        ...customFolders.filter((f) => !f.folderId).map(folderToFinder),
-        ...customFiles.filter((f) => !f.folderId).map(fileToFinder),
       ];
     }
     if (current.startsWith("folder:")) {
@@ -640,8 +716,18 @@ export default function FinderApp({
         ...customFiles.filter((f) => f.folderId === folderId).map(fileToFinder),
       ];
     }
-    return staticSet;
-  }, [current, customFiles, customFolders]);
+    // Built-in locations (Documents, Desktop, Downloads, Pictures…) keep
+    // their own top-level custom items, like a real Finder.
+    return [
+      ...staticSet,
+      ...customFolders
+        .filter((f) => !f.folderId && (f.location ?? "Documents") === current)
+        .map(folderToFinder),
+      ...customFiles
+        .filter((f) => !f.folderId && (f.location ?? "Documents") === current)
+        .map(fileToFinder),
+    ];
+  }, [current, customFiles, customFolders, bump]);
 
   const visible = useMemo(() => {
     const q = query.toLowerCase();
@@ -711,6 +797,22 @@ export default function FinderApp({
   };
 
   const openFile = (file: FinderFile) => {
+    // Bin items open for inspection; folders have no nested view in the Bin.
+    if (file.trashed) {
+      if (file.kind === "Image" && file.src) {
+        onQuickLook(file);
+        return;
+      }
+      if (file.kind === "Folder") return;
+      onOpenApp(file.appId, file.src, file.name, file.url);
+      return;
+    }
+    // Images preview in Quick Look (their bytes are the picture — never
+    // hand a JPG to the PDF viewer).
+    if (file.kind === "Image" && file.src) {
+      onQuickLook(file);
+      return;
+    }
     // Built-in folders (Projects, Pictures…) are real Finder locations.
     if (file.kind === "Folder" && FILE_SETS[file.name]) {
       go(file.name);
@@ -761,15 +863,14 @@ export default function FinderApp({
   /* --------------------------- context menu --------------------------- */
 
   const menuNewFolder = () => {
-    // macOS: New Folder creates in the CURRENT location — the folder you're
-    // inside, or Documents when browsing a top-level location.
+    // macOS: New Folder creates in the CURRENT location — never silently
+    // jumps to Documents.
     const inFolder = current.startsWith("folder:");
     const folderId = inFolder ? current.slice("folder:".length) : undefined;
-    const folder = addFolder("untitled folder", folderId);
+    if (current === "Bin") return;
+    const folder = addFolder("untitled folder", folderId, createLocation());
     originalNameRef.current = folder.name;
     refresh();
-    // Only land on Documents when we weren't already inside a folder.
-    if (!inFolder && current !== "Documents") go("Documents");
     setCtx(null);
     setRenaming({ id: folder.id, name: folder.name });
   };
@@ -777,13 +878,22 @@ export default function FinderApp({
   const menuNewDoc = () => {
     const inFolder = current.startsWith("folder:");
     const folderId = inFolder ? current.slice("folder:".length) : undefined;
-    const file = addFile("untitled.txt", "", folderId);
+    if (current === "Bin") return;
+    const file = addFile("untitled.txt", "", folderId, createLocation());
     originalNameRef.current = file.name;
     refresh();
-    // New files land in the current folder (or Documents when at a location).
-    if (!inFolder && current !== "Documents") go("Documents");
     setCtx(null);
     setRenaming({ id: file.id, name: file.name });
+  };
+
+  const trashFile = (file: FinderFile) => {
+    if (file.trashed || file.archive) return;
+    if (file.custom) {
+      if (file.kind === "Folder") moveFolderToTrash(file.id);
+      else moveFileToTrash(file.id);
+    } else {
+      moveStaticToTrash(file);
+    }
   };
 
   const menuRename = (file: FinderFile) => {
@@ -794,22 +904,26 @@ export default function FinderApp({
 
   const menuDelete = (file: FinderFile) => {
     setCtx(null);
-    if (file.custom) {
-      if (file.kind === "Folder") deleteFolder(file.id);
-      else deleteFile(file.id);
-      refresh();
-      setSelected((s) => s.filter((x) => x !== file.id));
-    }
+    trashFile(file);
+    refresh();
+    setSelected((s) => s.filter((x) => x !== file.id));
   };
 
-  // Group delete: trash every selected custom item at once (daedalOS).
+  // Group delete: move every selected item to the Bin at once.
   const menuDeleteMany = () => {
     setCtx(null);
     selected.forEach((id) => {
       const f = visible.find((x) => x.id === id);
-      if (!f?.custom) return;
-      if (f.kind === "Folder") deleteFolder(id);
-      else deleteFile(id);
+      if (f) trashFile(f);
+    });
+    refresh();
+    setSelected([]);
+  };
+
+  const putBackSelected = () => {
+    selected.forEach((id) => {
+      const f = visible.find((x) => x.id === id);
+      if (f?.trashId) putBackTrash(f.trashId);
     });
     refresh();
     setSelected([]);
@@ -1031,10 +1145,11 @@ export default function FinderApp({
       selectByArrow(e);
     } else if (e.key === "Delete" && selected.length) {
       e.preventDefault();
-      const anyCustom = selected.some(
-        (id) => visible.find((f) => f.id === id)?.custom,
-      );
-      if (anyCustom) menuDeleteMany();
+      const canTrash = selected.some((id) => {
+        const f = visible.find((x) => x.id === id);
+        return f && !f.trashed && !f.archive;
+      });
+      if (canTrash) menuDeleteMany();
     } else if (e.key.toLowerCase() === "f2" && selectedFile && selectedFile.custom) {
       e.preventDefault();
       menuRename(selectedFile);
@@ -1065,8 +1180,8 @@ export default function FinderApp({
 
   /* --------------------------- drag to arrange --------------------------- */
 
-  // Only the file grid can be manually arranged (never archives or searches).
-  const canArrange = !isArchiveLoc(current) && !query;
+  // Only the file grid can be manually arranged (never the Bin, archives or searches).
+  const canArrange = current !== "Bin" && !isArchiveLoc(current) && !query;
 
   const onDragStartItem = (file: FinderFile, e: React.DragEvent) => {
     if (!canArrange) {
@@ -1079,6 +1194,15 @@ export default function FinderApp({
     setDropFolderId(null);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", file.id);
+    // Full snapshots so the Dock can Bin built-in files too, not just
+    // localStorage-backed custom ones.
+    const payload = ids
+      .map((id) => visible.find((f) => f.id === id))
+      .filter((f): f is FinderFile => Boolean(f))
+      .map(({ id, name, kind, icon, size, appId, src, url, createdAt }) => ({
+        id, name, kind, icon, size, appId, src, url, createdAt,
+      }));
+    e.dataTransfer.setData("application/x-aryanos-finder", JSON.stringify(payload));
   };
 
   const onDragOverItem = (file: FinderFile, e: React.DragEvent) => {
@@ -1152,10 +1276,6 @@ export default function FinderApp({
   /* ------------------------------ render ------------------------------ */
 
   const openSidebar = (item: string) => {
-    if (item === "Applications") {
-      onLaunchpad();
-      return;
-    }
     go(item);
   };
 
@@ -1254,37 +1374,63 @@ export default function FinderApp({
           </button>
         )}
         <span className={styles.finderToolbarRight}>
-          <button
-            type="button"
-            className={styles.finderToolbarBtn}
-            onClick={menuNewFolder}
-            title="New Folder"
-          >
-            <FolderPlus size={13} /> New Folder
-          </button>
-          <button
-            type="button"
-            className={styles.finderToolbarBtn}
-            onClick={menuNewDoc}
-            title="New Text Document"
-          >
-            <FilePlus2 size={13} /> New Document
-          </button>
-          {/* Move to Trash — a visible delete for selected custom items,
-              exactly like Finder's toolbar trash. Disabled until something
-              deletable is selected. */}
-          <button
-            type="button"
-            className={`${styles.finderToolbarBtn} ${styles.finderTrashBtn}`}
-            onClick={menuDeleteMany}
-            title="Move to Trash"
-            disabled={
-              selected.length === 0 ||
-              !selected.some((id) => visible.find((x) => x.id === id)?.custom)
-            }
-          >
-            <Trash2 size={13} /> Move to Trash
-          </button>
+          {current === "Bin" ? (
+            <>
+              <button
+                type="button"
+                className={styles.finderToolbarBtn}
+                onClick={putBackSelected}
+                disabled={!selected.some((id) => visible.find((x) => x.id === id)?.trashId)}
+                title="Put the selected items back where they came from"
+              >
+                <Undo2 size={13} /> Put Back
+              </button>
+              <button
+                type="button"
+                className={`${styles.finderToolbarBtn} ${styles.finderTrashBtn}`}
+                onClick={onEmptyBin}
+                title="Empty the Bin"
+              >
+                <Trash2 size={13} /> Empty Bin
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={styles.finderToolbarBtn}
+                onClick={menuNewFolder}
+                title="New Folder"
+              >
+                <FolderPlus size={13} /> New Folder
+              </button>
+              <button
+                type="button"
+                className={styles.finderToolbarBtn}
+                onClick={menuNewDoc}
+                title="New Text Document"
+              >
+                <FilePlus2 size={13} /> New Document
+              </button>
+              {/* Move to Bin — a visible delete for the selection, exactly
+                  like Finder's toolbar trash. */}
+              <button
+                type="button"
+                className={`${styles.finderToolbarBtn} ${styles.finderTrashBtn}`}
+                onClick={menuDeleteMany}
+                title="Move to Bin"
+                disabled={
+                  selected.length === 0 ||
+                  !selected.some((id) => {
+                    const f = visible.find((x) => x.id === id);
+                    return f && !f.trashed && !f.archive;
+                  })
+                }
+              >
+                <Trash2 size={13} /> Move to Bin
+              </button>
+            </>
+          )}
           <div className={styles.finderSortWrap}>
             <button
               type="button"
@@ -1495,7 +1641,11 @@ export default function FinderApp({
           )}
           {visible.length === 0 && (
             <div className={styles.finderEmpty}>
-              {query ? `No results for “${query}”` : "This folder is empty."}
+              {query
+                ? `No results for “${query}”`
+                : current === "Bin"
+                  ? "This Bin is empty."
+                  : "This folder is empty."}
             </div>
           )}
           {view === "grid" ? (
@@ -1546,7 +1696,17 @@ export default function FinderApp({
                   onDrop={(e) => onDropItem(file, e)}
                   onDragEnd={clearDrag}
                 >
-                  {file.custom && file.kind === "Folder" ? (
+                  {file.kind === "Image" && file.src ? (
+                    <img
+                      src={file.src}
+                      alt={file.name}
+                      width={46}
+                      height={42}
+                      draggable={false}
+                      loading="lazy"
+                      className={styles.finderThumb}
+                    />
+                  ) : file.custom && file.kind === "Folder" ? (
                     <FolderIcon size={40} color={file.color} emoji={file.emoji} />
                   ) : (file.custom || file.archive) && file.icon ? (
                     <Glyph id={file.icon} size={40} />
@@ -1663,7 +1823,17 @@ export default function FinderApp({
                     onDragEnd={clearDrag}
                   >
                     <span className={styles.finderListName}>
-                      {file.custom && file.kind === "Folder" ? (
+                      {file.kind === "Image" && file.src ? (
+                        <img
+                          src={file.src}
+                          alt=""
+                          width={20}
+                          height={20}
+                          draggable={false}
+                          loading="lazy"
+                          className={styles.finderThumbSmall}
+                        />
+                      ) : file.custom && file.kind === "Folder" ? (
                         <FolderIcon size={18} color={file.color} emoji={file.emoji} />
                       ) : (file.custom || file.archive) && file.icon ? (
                         <Glyph id={file.icon} size={18} />
@@ -1800,15 +1970,25 @@ export default function FinderApp({
               top: Math.min(ctx.y, (typeof window !== "undefined" ? window.innerHeight : 800) - 220),
             }}
           >
-            {ctx.file && selected.length > 1 && ctx.file.custom ? (
+            {ctx.file && selected.length > 1 ? (
               <>
-                <button
-                  type="button"
-                  className={`${styles.finderCtxItem} ${styles.finderCtxDanger}`}
-                  onClick={menuDeleteMany}
-                >
-                  <Trash2 size={12} /> Move {selected.length} Items to Trash
-                </button>
+                {ctx.file.trashId ? (
+                  <button
+                    type="button"
+                    className={styles.finderCtxItem}
+                    onClick={() => { setCtx(null); putBackSelected(); }}
+                  >
+                    <Undo2 size={12} /> Put {selected.length} Items Back
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={`${styles.finderCtxItem} ${styles.finderCtxDanger}`}
+                    onClick={menuDeleteMany}
+                  >
+                    <Trash2 size={12} /> Move {selected.length} Items to Bin
+                  </button>
+                )}
                 <div className={styles.finderCtxSep} />
                 <button type="button" className={styles.finderCtxItem} onClick={menuAddToArchive}>
                   <Archive size={12} /> Add {selected.length} Items to Archive…
@@ -1837,17 +2017,27 @@ export default function FinderApp({
                   </button>
                 )}
                 <div className={styles.finderCtxSep} />
-                {ctx.file.custom && (
+                {ctx.file.trashId ? (
+                  <button
+                    type="button"
+                    className={styles.finderCtxItem}
+                    onClick={() => { putBackTrash(ctx.file!.trashId!); setCtx(null); }}
+                  >
+                    <Undo2 size={12} /> Put Back
+                  </button>
+                ) : !ctx.file.archive ? (
+                  <button
+                    type="button"
+                    className={`${styles.finderCtxItem} ${styles.finderCtxDanger}`}
+                    onClick={() => menuDelete(ctx.file!)}
+                  >
+                    <Trash2 size={12} /> Move to Bin
+                  </button>
+                ) : null}
+                {ctx.file.custom && !ctx.file.trashId && (
                   <>
                     <button type="button" className={styles.finderCtxItem} onClick={() => menuRename(ctx.file!)}>
                       <Pencil size={12} /> Rename
-                    </button>
-                    <button
-                      type="button"
-                      className={`${styles.finderCtxItem} ${styles.finderCtxDanger}`}
-                      onClick={() => menuDelete(ctx.file!)}
-                    >
-                      <Trash2 size={12} /> Move to Trash
                     </button>
                     <div className={styles.finderCtxSep} />
                     {(ctx.file.kind === "Zip Archive" || ctx.file.kind === "Disk Image" || ctx.file.kind === "Disc Image" || ctx.file.kind === "Archive") && (
@@ -1888,18 +2078,30 @@ export default function FinderApp({
               </>
             ) : (
               <>
-                <button type="button" className={styles.finderCtxItem} onClick={menuNewFolder}>
-                  <FolderPlus size={12} /> New Folder
-                </button>
-                <button type="button" className={styles.finderCtxItem} onClick={menuNewDoc}>
-                  <FilePlus2 size={12} /> New Text Document
-                </button>
-                {clipboardRef.current && (
+                {current === "Bin" ? (
+                  <button
+                    type="button"
+                    className={styles.finderCtxItem}
+                    onClick={() => { setCtx(null); onEmptyBin?.(); }}
+                  >
+                    <Trash2 size={12} /> Empty Bin…
+                  </button>
+                ) : (
                   <>
-                    <div className={styles.finderCtxSep} />
-                    <button type="button" className={styles.finderCtxItem} onClick={() => { setCtx(null); paste(); }}>
-                      <Clipboard size={12} /> Paste
+                    <button type="button" className={styles.finderCtxItem} onClick={menuNewFolder}>
+                      <FolderPlus size={12} /> New Folder
                     </button>
+                    <button type="button" className={styles.finderCtxItem} onClick={menuNewDoc}>
+                      <FilePlus2 size={12} /> New Text Document
+                    </button>
+                    {clipboardRef.current && (
+                      <>
+                        <div className={styles.finderCtxSep} />
+                        <button type="button" className={styles.finderCtxItem} onClick={() => { setCtx(null); paste(); }}>
+                          <Clipboard size={12} /> Paste
+                        </button>
+                      </>
+                    )}
                   </>
                 )}
                 <div className={styles.finderCtxSep} />

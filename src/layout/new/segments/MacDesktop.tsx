@@ -28,7 +28,7 @@ import {
 } from "@/constants/desktop";
 import { setSpaceContext, useWindowManager } from "@/hooks/useWindowManager";
 import MenuBar from "@/components/desktop/MenuBar";
-import Dock from "@/components/desktop/Dock";
+import Dock, { type DockTrashItem } from "@/components/desktop/Dock";
 import Window from "@/components/desktop/Window";
 import AppIcon from "@/components/desktop/AppIcon";
 import FolderIcon from "@/components/desktop/FolderIcon";
@@ -116,9 +116,14 @@ import {
   addDroppedPhoto,
   addFile,
   addFolder,
-  deleteFolder as deleteStorageFolder,
+  emptyTrash,
   fileToDataUrl,
+  moveFileToTrash,
+  moveFolderToTrash,
+  moveStaticToTrash,
+  readFiles,
   readFolders,
+  readTrash,
   renameFolder,
   setFolderStyle,
 } from "@/utils/finderStorage";
@@ -727,17 +732,44 @@ const MOBILE_BP = 768;
       onConfirm: onClose,
     });
 
-  const requestEmptyTrash = () =>
+  const trashToBin = (items: DockTrashItem[]) => {
+    let moved = 0;
+    for (const item of items) {
+      if (readFolders().some((f) => f.id === item.id)) {
+        moveFolderToTrash(item.id);
+        moved += 1;
+      } else if (readFiles().some((f) => f.id === item.id)) {
+        moveFileToTrash(item.id);
+        moved += 1;
+      } else {
+        moveStaticToTrash(item);
+        moved += 1;
+      }
+    }
+    if (moved) {
+      sounds.whoosh();
+      showToast(`Moved ${moved} item${moved === 1 ? "" : "s"} to the Bin`);
+    }
+  };
+
+  const requestEmptyTrash = () => {
+    const count = readTrash().length;
+    if (!count) {
+      showToast("The Bin is empty");
+      return;
+    }
     setAlert({
-      title: "Empty the Trash?",
-      message: "The Trash is already empty — nothing will be deleted.",
-      confirmLabel: "Empty",
+      title: "Empty the Bin?",
+      message: `${count} item${count === 1 ? "" : "s"} will be deleted immediately. You can’t undo this action.`,
+      confirmLabel: "Empty Bin",
+      destructive: true,
       onConfirm: () => {
+        emptyTrash();
         sounds.whoosh();
-        showToast("Trash is empty");
-        pushNotif("trash", "Trash", "The Trash is empty.", "finder");
+        showToast("Bin emptied");
       },
     });
+  };
 
   const sleep = () => {
     patchSys({ brightness: 0 });
@@ -1064,7 +1096,7 @@ const MOBILE_BP = 768;
   // text documents a name (content lets archive entries open in TextEdit).
   const handleOpen = (appId: string, src?: string, name?: string, url?: string, content?: string) => {
     if (url) openWebUrl(url, name ?? "Safari");
-    else if (src) openDocument(src, name ?? "PDF");
+    else if (src && appId === "pdf") openDocument(src, name ?? "PDF");
     else if (appId === "markdown") openMarkdown(name ?? "Untitled.md", content);
     else if (appId === "textedit") openTextEdit(name ?? "Untitled.txt", content);
     else if (appId === "chess") openChess(name ?? "game.pgn");
@@ -1497,7 +1529,8 @@ const MOBILE_BP = 768;
       return next;
     });
     setSelectedIcon((cur) => (cur === id ? null : cur));
-    if (readFolders().some((f) => f.id === id)) deleteStorageFolder(id);
+    // Desktop folders go to the Bin like everything else — recoverable.
+    if (readFolders().some((f) => f.id === id)) moveFolderToTrash(id);
     sounds.whoosh();
   };
 
@@ -2033,6 +2066,7 @@ const MOBILE_BP = 768;
                     items.push({ label: "Rename", onClick: () => {
                       setRenamingId(it.id);
                     }});
+                    items.push({ label: "Move to Bin", onClick: () => deleteFolder(it.id), destructive: true });
                   }
                   setMobileCtx({ items, title: it.title });
                 } else {
@@ -2208,9 +2242,9 @@ const MOBILE_BP = 768;
               {win.appId === "finder" ? (
                 <FinderApp
                   onOpenApp={handleOpen}
-                  onLaunchpad={() => setLaunchpadOpen(true)}
                   onQuickLook={(f: FinderFile) => setQuickLook(f)}
                   onSetWallpaper={setCustomWallpaper}
+                  onEmptyBin={requestEmptyTrash}
                   initialLocation={finderLocs.current[win.id]}
                 />
               ) : win.appId === "pdf" ? (
@@ -2378,12 +2412,9 @@ const MOBILE_BP = 768;
           onLaunch={openWindow}
         onQuit={quitApp}
         onRestore={manager.restoreWindow}
-        onEmptyTrash={() => {
-          sounds.whoosh();
-          showToast("Trash is empty");
-          pushNotif("trash", "Trash", "The Trash is empty.", "finder");
-        }}
+        onOpenBin={() => openFinderAt("Bin")}
         onEmptyTrashRequest={requestEmptyTrash}
+        onTrashItems={trashToBin}
         />
       )}
 
@@ -2798,9 +2829,13 @@ const MOBILE_BP = 768;
                 <button
                   type="button"
                   className={styles.contextItem}
-                  onClick={() => deleteFolder(iconMenu.id)}
+                  onClick={() => {
+                    setIconMenuSub(null);
+                    setIconMenu(null);
+                    deleteFolder(iconMenu.id);
+                  }}
                 >
-                  Move to Trash
+                  Move to Bin
                 </button>
               </>
             ) : (
@@ -2984,9 +3019,6 @@ const MOBILE_BP = 768;
           clockStyle={sys.clockStyle}
           widgetStyle={sys.widgetStyle}
           tint={tint}
-          onSleep={sleep}
-          onRestart={restart}
-          onShutDown={onClose}
           brightness={sys.brightness}
           onWake={() => patchSys({ brightness: 100 })}
         />

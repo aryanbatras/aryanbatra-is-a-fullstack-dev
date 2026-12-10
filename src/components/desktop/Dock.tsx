@@ -23,8 +23,9 @@ interface DockProps {
   onLaunch: (appId: string) => void;
   onQuit: (appId: string) => void;
   onRestore: (id: string) => void;
-  onEmptyTrash: () => void;
+  onOpenBin: () => void;
   onEmptyTrashRequest: () => void;
+  onTrashItems: (items: DockTrashItem[]) => void;
   /** Desktop & Dock settings (Settings → Desktop & Dock). */
   dockSize?: number;
   dockMagnify?: boolean;
@@ -42,6 +43,19 @@ interface DockMenuState {
 interface TrashMenuState {
   x: number;
   y: number;
+}
+
+/** Snapshot dragged from Finder to the Dock's Bin. */
+export interface DockTrashItem {
+  id: string;
+  name: string;
+  kind: string;
+  icon: string;
+  size: string;
+  appId: string;
+  src?: string;
+  url?: string;
+  createdAt?: string;
 }
 
 interface PeekState {
@@ -113,6 +127,9 @@ interface DockIconProps {
   onMouseEnter?: React.MouseEventHandler<HTMLButtonElement>;
   onMouseLeave?: React.MouseEventHandler<HTMLButtonElement>;
   onContextMenu?: React.MouseEventHandler<HTMLButtonElement>;
+  onDragOver?: React.DragEventHandler<HTMLButtonElement>;
+  onDragLeave?: React.DragEventHandler<HTMLButtonElement>;
+  onDrop?: React.DragEventHandler<HTMLButtonElement>;
   ariaLabel?: string;
   children?: React.ReactNode;
 }
@@ -136,6 +153,9 @@ const DockIcon = memo(function DockIcon({
   onMouseEnter,
   onMouseLeave,
   onContextMenu,
+  onDragOver,
+  onDragLeave,
+  onDrop,
   ariaLabel,
   children,
 }: DockIconProps) {
@@ -187,6 +207,9 @@ const DockIcon = memo(function DockIcon({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onContextMenu={onContextMenu}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
       aria-label={ariaLabel}
     >
       <motion.span
@@ -208,8 +231,9 @@ export default function Dock({
   onLaunch,
   onQuit,
   onRestore,
-  onEmptyTrash,
+  onOpenBin,
   onEmptyTrashRequest,
+  onTrashItems,
   dockSize = 56,
   dockMagnify = true,
   dockMagnifySize = 88,
@@ -219,6 +243,7 @@ export default function Dock({
   const dockRef = useRef<HTMLDivElement>(null);
   const [dockMenu, setDockMenu] = useState<DockMenuState | null>(null);
   const [trashMenu, setTrashMenu] = useState<TrashMenuState | null>(null);
+  const [trashHover, setTrashHover] = useState(false);
   const [bounceId, setBounceId] = useState<string | null>(null);
   const bounceTimer = useRef<number | null>(null);
   const [peek, setPeek] = useState<PeekState | null>(null);
@@ -582,8 +607,28 @@ export default function Dock({
           axis={axis}
           origin={origin}
           maxScale={maxScale}
-          label="Trash"
-          onClick={onEmptyTrash}
+          className={trashHover ? styles.dockTrashHover : undefined}
+          label="Bin"
+          onClick={onOpenBin}
+          onDragOver={(e) => {
+            if (!e.dataTransfer.types.includes("application/x-aryanos-finder")) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            setTrashHover(true);
+          }}
+          onDragLeave={() => setTrashHover(false)}
+          onDrop={(e) => {
+            const raw = e.dataTransfer.getData("application/x-aryanos-finder");
+            setTrashHover(false);
+            if (!raw) return;
+            e.preventDefault();
+            try {
+              const items = JSON.parse(raw) as DockTrashItem[];
+              if (Array.isArray(items)) onTrashItems(items);
+            } catch {
+              /* not a Finder drag */
+            }
+          }}
           onContextMenu={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -592,11 +637,11 @@ export default function Dock({
               y: e.clientY - 20,
             });
           }}
-          ariaLabel="Trash"
+          ariaLabel="Bin"
         >
           <img
             src="/aryan/icons/trash.png"
-            alt="Trash"
+            alt=""
             width={48}
             height={48}
             draggable={false}
@@ -655,8 +700,18 @@ export default function Dock({
             }}
           />
           <div className={styles.dockMenu} style={{ left: trashMenu.x, top: trashMenu.y }}>
-            <div className={styles.dockMenuTitle}>Trash</div>
+            <div className={styles.dockMenuTitle}>Bin</div>
             <div className={styles.dropdownSeparator} />
+            <button
+              type="button"
+              className={styles.contextItem}
+              onClick={() => {
+                setTrashMenu(null);
+                onOpenBin();
+              }}
+            >
+              Open Bin
+            </button>
             <button
               type="button"
               className={styles.contextItem}
@@ -665,7 +720,7 @@ export default function Dock({
                 onEmptyTrashRequest();
               }}
             >
-              Empty Trash…
+              Empty Bin…
             </button>
           </div>
         </>
