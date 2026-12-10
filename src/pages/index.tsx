@@ -5,6 +5,7 @@ import {
   useScrollSmootherScrollTo,
 } from "@/context/ScrollSmootherContext";
 import VideoShowcase from "@/layout/new/segments/VideoShowcase";
+import MacPreloader from "@/components/loader/MacPreloader";
 import ScrollFloat from "@/components/animations/ScrollFloat";
 import { ACT1_DURATION, ACT1_DURATIONS, SCRUB_POSTER_A, SCRUB_VIDEO_A } from "@/constants/video";
 import showreel from "@/styles/components/new/VideoShowcase.module.css";
@@ -26,7 +27,7 @@ const FOLD_WINDOW_END = 0.55;
 /** The video section's pin length — must match VideoShowcase's pinViewports. */
 const PIN_VIEWPORTS = 20;
 
-function Experience() {
+function Experience({ film }: { film: string }) {
   const [desktopOpen, setDesktopOpen] = useState(false);
   const open = useCallback(() => setDesktopOpen(true), []);
   const scrollTo = useScrollSmootherScrollTo();
@@ -65,7 +66,7 @@ function Experience() {
               the finished desktop it zooms in, and at rock bottom the desktop
               boots immediately. */}
           <VideoShowcase
-            video={SCRUB_VIDEO_A}
+            video={film}
             poster={SCRUB_POSTER_A}
             durations={ACT1_DURATIONS}
             totalDuration={ACT1_DURATION}
@@ -110,9 +111,35 @@ function Experience() {
  * it.
  */
 export default function Home() {
+  const [film, setFilm] = useState<string | null>(null);
+  const [loaderGone, setLoaderGone] = useState(false);
+
+  useEffect(() => {
+    if (!film) return;
+    return () => URL.revokeObjectURL(film);
+  }, [film]);
+
+  useEffect(() => {
+    document.body.style.overflow = loaderGone ? "" : "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [loaderGone]);
+
   return (
-    <ScrollSmootherProvider>
-      <Experience />
-    </ScrollSmootherProvider>
+    <>
+      {film && (
+        <ScrollSmootherProvider>
+          <Experience film={film} />
+        </ScrollSmootherProvider>
+      )}
+      {!loaderGone && (
+        <MacPreloader
+          src={SCRUB_VIDEO_A}
+          onReady={setFilm}
+          onGone={() => setLoaderGone(true)}
+        />
+      )}
+    </>
   );
 }

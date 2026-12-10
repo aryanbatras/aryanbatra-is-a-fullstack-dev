@@ -132,7 +132,7 @@ const WEB_FILES: FinderFile[] = WEB_SHORTCUTS.map((s) => ({
 
 const HOME_FILES: FinderFile[] = [
   { id: "resume", name: "Resume.pdf", kind: "PDF Document", icon: "file-text", size: "2.1 MB", appId: "resume", src: "/aryan/aryan_resume.pdf" },
-  { id: "showreel", name: "showreel.mp4", kind: "MPEG-4 Movie", icon: "film", size: "35 MB", appId: "videos" },
+  { id: "showreel", name: "showreel.mp4", kind: "MPEG-4 Movie", icon: "film", size: "20 MB", appId: "videos" },
   { id: "readme", name: "README.txt", kind: "Plain Text", icon: "book-open", size: "2 KB", appId: "textedit" },
   { id: "about", name: "About Me.txt", kind: "Plain Text", icon: "user", size: "4 KB", appId: "textedit" },
   { id: "notes", name: "Notes", kind: "Folder", icon: "folder", size: "--", appId: "notes" },
@@ -144,7 +144,7 @@ const HOME_FILES: FinderFile[] = [
 /** Each sidebar location shows its own files, like a real Finder. */
 const FILE_SETS: Record<string, FinderFile[]> = {
   Recents: [
-    { id: "rec-showreel", name: "showreel.mp4", kind: "MPEG-4 Movie", icon: "film", size: "35 MB", appId: "videos" },
+    { id: "rec-showreel", name: "showreel.mp4", kind: "MPEG-4 Movie", icon: "film", size: "20 MB", appId: "videos" },
     { id: "rec-resume", name: "Resume.pdf", kind: "PDF Document", icon: "file-text", size: "2.1 MB", appId: "resume" },
     { id: "rec-readme", name: "README.txt", kind: "Plain Text", icon: "book-open", size: "2 KB", appId: "textedit" },
     { id: "rec-about", name: "About Me.txt", kind: "Plain Text", icon: "user", size: "4 KB", appId: "textedit" },
@@ -172,7 +172,7 @@ const FILE_SETS: Record<string, FinderFile[]> = {
     ...WEB_FILES,
   ],
   Downloads: [
-    { id: "dl-showreel", name: "showreel.mp4", kind: "MPEG-4 Movie", icon: "film", size: "35 MB", appId: "videos" },
+    { id: "dl-showreel", name: "showreel.mp4", kind: "MPEG-4 Movie", icon: "film", size: "20 MB", appId: "videos" },
     { id: "dl-resume", name: "Resume.pdf", kind: "PDF Document", icon: "file-text", size: "2.1 MB", appId: "resume" },
     { id: "dl-a2b-offer", name: "Offer Letter — A2B Digital.pdf", kind: "PDF Document", icon: "file-text", size: "~1 MB", appId: "pdf", src: "/aryan/documents/a2b-offer-letter.pdf" },
     { id: "dl-a2b-offer-email", name: "Offer Letter Email — A2B Digital.pdf", kind: "PDF Document", icon: "file-text", size: "~1 MB", appId: "pdf", src: "/aryan/documents/a2b-offer-letter-email.pdf" },

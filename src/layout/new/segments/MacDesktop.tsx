@@ -931,6 +931,14 @@ const MOBILE_BP = 768;
       openWebUrl("https://github.com/aryanbatras", "GitHub");
       return;
     }
+    if (appId === "opencode") {
+      openWebUrl("https://opencode.ai", "OpenCode");
+      return;
+    }
+    if (appId === "hex") {
+      openWebUrl("https://hex.tech", "Hex");
+      return;
+    }
     manager.openWindow(appId, { maximized: isMobile });
     sounds.pop();
   };

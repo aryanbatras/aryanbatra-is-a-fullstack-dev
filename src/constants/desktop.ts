@@ -270,6 +270,10 @@ export const DESKTOP_APPS: DesktopAppConfig[] = [
   { id: "about", title: "About Me", icon: "user", iconUrl: "/aryan/icons/contacts.png", width: 560, height: 420, minWidth: 420, minHeight: 320, onDesktop: true, inDock: true },
   { id: "resume", title: "Resume", icon: "file-text", iconUrl: "/aryan/icons/preview.png", width: 680, height: 560, minWidth: 480, minHeight: 400, onDesktop: true, inDock: true },
   { id: "projects", title: "Projects", icon: "folder", iconUrl: "/aryan/icons/folder.png", width: 640, height: 480, minWidth: 480, minHeight: 360, onDesktop: true, inDock: false },
+  // The two tools this machine is actually built with — real shortcuts, not
+  // fake apps: double-click opens the site in the Browser.
+  { id: "opencode", title: "OpenCode", icon: "terminal", iconUrl: "/aryan/icons/opencode.png", width: 960, height: 640, minWidth: 640, minHeight: 460, onDesktop: true, inDock: false },
+  { id: "hex", title: "Hex", icon: "globe", iconUrl: "/aryan/icons/hex.png", width: 960, height: 640, minWidth: 640, minHeight: 460, onDesktop: true, inDock: false },
   { id: "notes", title: "Notes", icon: "sticky-note", iconUrl: "/aryan/icons/notes.png", width: 620, height: 460, minWidth: 440, minHeight: 340, onDesktop: false, inDock: false },
   { id: "photos", title: "Photos", icon: "image", iconUrl: "/aryan/icons/photos.png", width: 640, height: 480, minWidth: 480, minHeight: 360, onDesktop: false, inDock: false },
   { id: "videos", title: "Videos", icon: "film", iconUrl: "/aryan/icons/quicktime.png", width: 640, height: 480, minWidth: 480, minHeight: 360, onDesktop: false, inDock: false },
@@ -375,7 +379,7 @@ export const SPOTLIGHT_ITEMS: SpotlightItem[] = [
     action: `app:${a.id}`,
   })),
   { id: "file-resume", title: "Resume.pdf", subtitle: "Document — 2 MB", icon: "file-text", action: "app:resume" },
-  { id: "file-showreel", title: "showreel.mp4", subtitle: "Movie — 32s · 35 MB", icon: "film", action: "app:videos" },
+  { id: "file-showreel", title: "showreel.mp4", subtitle: "Movie — 32s · 20 MB", icon: "film", action: "app:videos" },
   { id: "file-readme", title: "README.txt", subtitle: "Plain text — 2 KB", icon: "book-open", action: "app:readme" },
   { id: "sys-about", title: "About This Mac", subtitle: "System information", icon: "apple", action: "about" },
   { id: "sys-settings", title: "System Settings", subtitle: "System preferences", icon: "settings", action: "app:settings" },

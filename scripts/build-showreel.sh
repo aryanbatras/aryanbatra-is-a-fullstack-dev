@@ -36,10 +36,10 @@
 #   was tested and came out ~2x BIGGER than H.264 for this screen-recorded
 #   content (VP9's size advantage needs temporal prediction, which all-intra
 #   removes), so MP4/H.264 is the only file shipped. Tune CRF to trade
-#   quality for size: crf 24 ~= 52MB, crf 27 ~= 39MB, crf 28 ~= 34MB.
+#   quality for size: crf 24 ~= 52MB, crf 33 ~= 20MB, crf 31 ~= 24MB.
 #
 # Output:
-#   public/aryan/showreel_a.mp4       (32s, 1920x1080, 60fps, all-intra, no audio)
+#   public/aryan/showreel_a.mp4       (32s, 1920x1080, 60fps, all-intra, no audio, ~20MB)
 #   public/aryan/poster_a.jpg         (first frame of the film)
 #   public/aryan/poster_003.jpg       (first frame of chapter 3)
 #   public/aryan/poster_004.jpg       (first frame of chapter 4)
@@ -47,7 +47,7 @@
 #
 # Flags explained:
 #   -an                        drop audio (never audible while scrubbing)
-#   -c:v libx264 -crf 27       quality knob for all-intra screen content
+#   -c:v libx264 -crf 33       quality knob for all-intra screen content (SSIM 0.987 vs the CRF 27 master)
 #   -preset slow               better compression at the same quality
 #   -g 1 -keyint_min 1         ALL-INTRA: every frame is a keyframe
 #   -sc_threshold 0            no scene-cut keyframes (GOP stays exactly 1)
@@ -63,7 +63,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FPS=60                 # final film rate (sources are 24fps -> minterpolate)
-CRF=27                 # 27: ~39MB full film; 24: ~52MB; 28: ~34MB
+CRF=33                 # 33: ~20MB full film; 31: ~24MB; 27: ~39MB
 RES="1920:1080"        # source resolution — never downscale (fullscreen film)
 FILMS=(
   "$ROOT/public/aryan/processed_video_001.mp4"
