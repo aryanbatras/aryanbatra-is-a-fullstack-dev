@@ -52,3 +52,5 @@ export { default as TetrisGame } from "./TetrisGame";
 export { default as DocsApp } from "./DocsApp";
 export { default as SheetsApp } from "./SheetsApp";
 export { default as SlidesApp } from "./SlidesApp";
+export { default as OpenCodeApp } from "./OpenCodeApp";
+export { default as HexApp } from "./HexApp";

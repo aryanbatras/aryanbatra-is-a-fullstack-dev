@@ -91,6 +91,15 @@ export default function VlcApp({ file }: VlcAppProps) {
     v.muted = muted;
   }, [volume, muted]);
 
+  // Opening a movie from Finder starts it. A blocked autoplay leaves the
+  // big play button in place, so the click is never lost.
+  useEffect(() => {
+    if (!file) return;
+    const v = videoRef.current;
+    if (!v) return;
+    void v.play().catch(() => undefined);
+  }, [file]);
+
   return (
     <div ref={wrapRef} className={styles.vlcWrap} data-vlc>
       <div className={styles.vlcStage}>
@@ -101,6 +110,7 @@ export default function VlcApp({ file }: VlcAppProps) {
           src={track.src}
           poster={track.poster || undefined}
           playsInline
+          autoPlay={Boolean(file)}
           onClick={togglePlay}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}

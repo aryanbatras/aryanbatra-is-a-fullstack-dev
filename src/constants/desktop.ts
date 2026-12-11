@@ -266,74 +266,35 @@ export interface DesktopAppConfig {
 }
 
 export const DESKTOP_APPS: DesktopAppConfig[] = [
-  { id: "finder", title: "Finder", icon: "folder", iconUrl: "/aryan/icons/finder.png", width: 720, height: 500, minWidth: 520, minHeight: 380, onDesktop: true, inDock: true },
-  { id: "about", title: "About Me", icon: "user", iconUrl: "/aryan/icons/contacts.png", width: 560, height: 420, minWidth: 420, minHeight: 320, onDesktop: true, inDock: true },
-  { id: "resume", title: "Resume", icon: "file-text", iconUrl: "/aryan/icons/preview.png", width: 680, height: 560, minWidth: 480, minHeight: 400, onDesktop: true, inDock: true },
-  { id: "projects", title: "Projects", icon: "folder", iconUrl: "/aryan/icons/folder.png", width: 640, height: 480, minWidth: 480, minHeight: 360, onDesktop: true, inDock: false },
-  // The two tools this machine is actually built with — real shortcuts, not
-  // fake apps: double-click opens the site in the Browser.
-  { id: "opencode", title: "OpenCode", icon: "terminal", iconUrl: "/aryan/icons/opencode.png", width: 960, height: 640, minWidth: 640, minHeight: 460, onDesktop: true, inDock: false },
-  { id: "hex", title: "Hex", icon: "globe", iconUrl: "/aryan/icons/hex.png", width: 960, height: 640, minWidth: 640, minHeight: 460, onDesktop: true, inDock: false },
-  { id: "notes", title: "Notes", icon: "sticky-note", iconUrl: "/aryan/icons/notes.png", width: 620, height: 460, minWidth: 440, minHeight: 340, onDesktop: false, inDock: false },
-  { id: "photos", title: "Photos", icon: "image", iconUrl: "/aryan/icons/photos.png", width: 640, height: 480, minWidth: 480, minHeight: 360, onDesktop: false, inDock: false },
-  { id: "videos", title: "Videos", icon: "film", iconUrl: "/aryan/icons/quicktime.png", width: 640, height: 480, minWidth: 480, minHeight: 360, onDesktop: false, inDock: false },
-  { id: "maps", title: "Maps", icon: "map", iconUrl: "/aryan/icons/maps.png", width: 720, height: 520, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "readme", title: "Read Me", icon: "book-open", iconUrl: "/aryan/icons/textedit.png", width: 600, height: 460, minWidth: 440, minHeight: 340, onDesktop: false, inDock: false },
-  { id: "terminal", title: "Terminal", icon: "terminal", iconUrl: "/aryan/icons/terminal.png", width: 620, height: 400, minWidth: 440, minHeight: 280, onDesktop: false, inDock: true },
-  { id: "monaco", title: "VS Code", icon: "file-text", iconUrl: "/aryan/icons/monaco.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: true },
+  { id: "finder", title: "Finder", icon: "folder", iconUrl: "/aryan/icons/finder.png", width: 820, height: 560, minWidth: 560, minHeight: 400, onDesktop: false, inDock: true },
+  { id: "about", title: "About Me", icon: "user", iconUrl: "/aryan/icons/contacts.png", width: 560, height: 420, minWidth: 420, minHeight: 320, onDesktop: true, inDock: false },
+  { id: "resume", title: "Resume", icon: "file-text", iconUrl: "/aryan/icons/preview.png", width: 680, height: 560, minWidth: 480, minHeight: 400, onDesktop: true, inDock: false },
+  { id: "projects", title: "Projects", icon: "folder", iconUrl: "/aryan/icons/folder.png", width: 720, height: 500, minWidth: 480, minHeight: 360, onDesktop: true, inDock: false },
+  // The two tools this machine is built with — real in-app workspaces.
+  { id: "opencode", title: "OpenCode", icon: "terminal", iconUrl: "/aryan/icons/opencode.png", width: 1080, height: 700, minWidth: 640, minHeight: 460, onDesktop: true, inDock: true },
+  { id: "hex", title: "Hex", icon: "globe", iconUrl: "/aryan/icons/hex.png", width: 980, height: 660, minWidth: 640, minHeight: 460, onDesktop: true, inDock: false },
+  // The machine's own assistant, with voice mode.
+
+  { id: "maps", title: "Maps", icon: "map", iconUrl: "/aryan/icons/maps.png", width: 760, height: 540, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
+  { id: "terminal", title: "Terminal", icon: "terminal", iconUrl: "/aryan/icons/terminal.png", width: 680, height: 440, minWidth: 440, minHeight: 280, onDesktop: false, inDock: true },
+  { id: "monaco", title: "VS Code", icon: "file-text", iconUrl: "/aryan/icons/monaco.png", width: 1040, height: 680, minWidth: 640, minHeight: 420, onDesktop: false, inDock: true },
   { id: "textedit", title: "TextEdit", icon: "file-text", iconUrl: "/aryan/icons/textedit.png", width: 680, height: 520, minWidth: 480, minHeight: 360, onDesktop: false, inDock: false },
-  { id: "games", title: "Games", icon: "gamepad", iconUrl: "/aryan/icons/games.svg", width: 720, height: 600, minWidth: 520, minHeight: 440, onDesktop: false, inDock: false },
-  { id: "gamelibrary", title: "Game Library", icon: "gamepad", iconUrl: "/aryan/icons/games.svg", width: 860, height: 620, minWidth: 600, minHeight: 440, onDesktop: false, inDock: false },
-  { id: "paint", title: "Paint", icon: "image", iconUrl: "/aryan/icons/paint.png", width: 760, height: 560, minWidth: 560, minHeight: 420, onDesktop: false, inDock: false },
-  { id: "webamp", title: "Winamp", icon: "webamp", iconUrl: "/aryan/icons/webamp.png", width: 480, height: 420, minWidth: 380, minHeight: 300, onDesktop: false, inDock: false },
-  // VLC — dark media player for the film library and Finder movies.
+
+  // VLC — the film lives in Finder; opening it is the only time it loads.
   { id: "vlc", title: "VLC", icon: "film", iconUrl: "/aryan/icons/vlc.png", width: 720, height: 520, minWidth: 480, minHeight: 340, onDesktop: false, inDock: false },
 
-  // DevTools — eruda (console, elements, network, resources, sources).
   { id: "devtools", title: "DevTools", icon: "terminal", iconUrl: "/aryan/icons/eruda.png", width: 720, height: 520, minWidth: 480, minHeight: 360, onDesktop: false, inDock: false },
+  { id: "particles", title: "Particle System", icon: "orbit", iconUrl: "/aryan/icons/particles.svg", width: 860, height: 600, minWidth: 560, minHeight: 400, onDesktop: false, inDock: false },
+  { id: "pdfviewer", title: "PDF Viewer", icon: "file-text", iconUrl: "/aryan/icons/preview.png", width: 900, height: 640, minWidth: 600, minHeight: 400, onDesktop: false, inDock: false },
 
-  // IRC — KiwiIRC web chat client (daedalOS).
-  { id: "irc", title: "IRC", icon: "message-square", iconUrl: "/aryan/icons/kiwiirc.png", width: 760, height: 560, minWidth: 560, minHeight: 400, onDesktop: false, inDock: false },
-  // TIC-80 — the fantasy computer (daedalOS). .tic carts open here.
-  { id: "tic80", title: "TIC-80", icon: "emulator", iconUrl: "/aryan/icons/tic80.png", width: 760, height: 560, minWidth: 560, minHeight: 400, onDesktop: false, inDock: false },
-  // Messenger — encrypted direct messaging over Nostr (NIP-04, daedalOS).
-  { id: "messenger", title: "Messenger", icon: "message-square", iconUrl: "/aryan/icons/messenger.png", width: 760, height: 540, minWidth: 560, minHeight: 400, onDesktop: false, inDock: false },
-  // Console emulator (EmulatorJS) — drop a ROM and play (daedalOS).
-  { id: "emulator", title: "Emulator", icon: "emulator", iconUrl: "/aryan/icons/emulator.png", width: 720, height: 560, minWidth: 480, minHeight: 360, onDesktop: false, inDock: false },
-  // Flash player (Ruffle) — .swf files play in the browser.
-  { id: "ruffle", title: "Ruffle", icon: "ruffle", iconUrl: "/aryan/icons/ruffle.png", width: 720, height: 560, minWidth: 480, minHeight: 360, onDesktop: false, inDock: false },
-
-  { id: "settings", title: "System Settings", icon: "settings", iconUrl: "/aryan/icons/settings.png", width: 760, height: 520, minWidth: 600, minHeight: 420, onDesktop: false, inDock: false },
-  // Safari — the machine's browser. Opens Google by default (daedalOS-style
-  // basic-HTML Google works in an iframe); the portfolio is a bookmark.
-  { id: "website", title: "Safari", icon: "globe", iconUrl: "/aryan/icons/safari.png", width: 960, height: 640, minWidth: 640, minHeight: 460, onDesktop: true, inDock: true },
+  { id: "settings", title: "System Settings", icon: "settings", iconUrl: "/aryan/icons/settings.png", width: 760, height: 520, minWidth: 600, minHeight: 420, onDesktop: false, inDock: true },
+  // Safari — the machine's browser. Opens Google by default; the portfolio
+  // is a bookmark on the start page.
+  { id: "website", title: "Safari", icon: "globe", iconUrl: "/aryan/icons/safari.png", width: 1040, height: 680, minWidth: 640, minHeight: 460, onDesktop: false, inDock: true },
   // Hidden helper app: renders a PDF document (Finder Downloads etc.).
   { id: "pdf", title: "PDF", icon: "file-text", iconUrl: "/aryan/icons/preview.png", width: 720, height: 560, minWidth: 480, minHeight: 360, onDesktop: false, inDock: false },
-  // Hidden helper app: renders a .md file (daedalOS Marked).
+  // Hidden helper app: renders a .md file.
   { id: "markdown", title: "Markdown", icon: "book-open", iconUrl: "/aryan/icons/textedit.png", width: 680, height: 520, minWidth: 480, minHeight: 360, onDesktop: false, inDock: false },
-  // DevTools — WASM-powered engineering tools
-  { id: "pglite", title: "Postgres", icon: "database", iconUrl: "/aryan/icons/terminal.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "sqlstudio", title: "SQLite Studio", icon: "database", iconUrl: "/aryan/icons/terminal.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "esbuild", title: "Bundler", icon: "file-code", iconUrl: "/aryan/icons/monaco.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "ailab", title: "AI Lab", icon: "brain", iconUrl: "/aryan/icons/terminal.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "ffmpeg", title: "FFmpeg", icon: "film", iconUrl: "/aryan/icons/quicktime.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "imagelab", title: "Image Lab", icon: "image", iconUrl: "/aryan/icons/photos.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "modelviewer", title: "3D Viewer", icon: "box", iconUrl: "/aryan/icons/3d.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "musicviz", title: "Music Visualizer", icon: "music", iconUrl: "/aryan/icons/webamp.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "playground", title: "Playground", icon: "code", iconUrl: "/aryan/icons/monaco.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "docs", title: "Docs", icon: "file-text", iconUrl: "/aryan/icons/textedit.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "sheets", title: "Sheets", icon: "code", iconUrl: "/aryan/icons/monaco.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "slides", title: "Slides", icon: "code", iconUrl: "/aryan/icons/monaco.png", width: 760, height: 560, minWidth: 520, minHeight: 380, onDesktop: false, inDock: false },
-  { id: "termux", title: "Termux", icon: "terminal", iconUrl: "/aryan/icons/terminal.png", width: 960, height: 620, minWidth: 600, minHeight: 400, onDesktop: false, inDock: false },
-  { id: "markdown", title: "Markdown Editor", icon: "code", iconUrl: "/aryan/icons/monaco.png", width: 900, height: 600, minWidth: 600, minHeight: 400, onDesktop: false, inDock: false },
-  { id: "charts", title: "Data Visualizer", icon: "code", iconUrl: "/aryan/icons/monaco.png", width: 860, height: 580, minWidth: 560, minHeight: 400, onDesktop: false, inDock: false },
-  { id: "network", title: "Network Monitor", icon: "globe", iconUrl: "/aryan/icons/safari.png", width: 900, height: 600, minWidth: 600, minHeight: 400, onDesktop: false, inDock: false },
-  { id: "pdfviewer", title: "PDF Viewer", icon: "code", iconUrl: "/aryan/icons/monaco.png", width: 900, height: 640, minWidth: 600, minHeight: 400, onDesktop: false, inDock: false },
-  { id: "fractal", title: "Fractal Explorer", icon: "code", iconUrl: "/aryan/icons/monaco.png", width: 860, height: 600, minWidth: 560, minHeight: 400, onDesktop: false, inDock: false },
-  { id: "miner", title: "Crypto Miner", icon: "code", iconUrl: "/aryan/icons/monaco.png", width: 860, height: 580, minWidth: 560, minHeight: 400, onDesktop: false, inDock: false },
-  { id: "particles", title: "Particle System", icon: "code", iconUrl: "/aryan/icons/monaco.png", width: 860, height: 600, minWidth: 560, minHeight: 400, onDesktop: false, inDock: false },
-  // Mobile Simulator — desktop users can experience the mobile shell as a nested app.
-  { id: "mobilesim", title: "Mobile", icon: "phone", iconUrl: "/aryan/icons/contacts.png", width: 380, height: 700, minWidth: 320, minHeight: 500, onDesktop: true, inDock: true },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -379,8 +340,6 @@ export const SPOTLIGHT_ITEMS: SpotlightItem[] = [
     action: `app:${a.id}`,
   })),
   { id: "file-resume", title: "Resume.pdf", subtitle: "Document — 2 MB", icon: "file-text", action: "app:resume" },
-  { id: "file-showreel", title: "showreel.mp4", subtitle: "Movie — 32s · 20 MB", icon: "film", action: "app:videos" },
-  { id: "file-readme", title: "README.txt", subtitle: "Plain text — 2 KB", icon: "book-open", action: "app:readme" },
   { id: "sys-about", title: "About This Mac", subtitle: "System information", icon: "apple", action: "about" },
   { id: "sys-settings", title: "System Settings", subtitle: "System preferences", icon: "settings", action: "app:settings" },
   { id: "action-dark", title: "Toggle Dark Mode", subtitle: "Action — Appearance", icon: "moon", action: "toggle-dark" },
@@ -833,154 +792,32 @@ WHAT'S HERE
 -----------
   · Finder        — the file browser; every file on this machine is real.
                     Drop a .zip or .iso on the desktop and double-click to
-                    browse inside it (read-only) or Extract Here to a folder,
-                    and extract 7z / tar / gz / xz / bz2 / rar archives too
-                    (7-Zip compiled to WASM, running locally); select files
-                    and right-click → Add to Archive to pack a .zip, drag
-                    files to arrange them (or onto a folder to move them
-                    in), and sort by name/kind/size/date in either direction
-                    — your sort + arrangement are remembered per folder
+                    browse inside it (read-only) or Extract Here to a folder.
+                    Drag files to arrange them, right-click for New Folder
+                    and New Text Document, and the current location is kept.
   · About Me      — who I am and what I care about
   · Resume        — experience, education, skills
-  · Projects      — a few things I've shipped
-  · Notes         — things I think about
-  · Photos        — frames pulled straight from the showreel
-  · Videos        — the full scroll-scrubbed showreel, with sound
-  · Maps          — where I work, think and wander
-  · TextEdit      — a real code editor: syntax highlighting, line numbers
-                    and ⌘S saving (try notes.md and its Preview mode)
-  · Safari        — the machine's browser, opens Google right away:
-                    Google search works (basic-HTML mode), real favicons,
-                    back/forward history dropdowns (right-click or the
-                    caret), and a proxy menu — AllOrigins, Wayback Machine,
-                    and Old Net (1996–2012) that opens sites which refuse
-                    iframes
-  · Emulator      — a console emulator right in the browser: drop an NES,
-                    SNES, Game Boy, GBA, N64 or Sega ROM and it plays with
-                    the right core picked automatically
-  · Ruffle        — Flash Player in the browser: drop any .swf (game or
-                    animation) and it runs
-  · DOS           — js-dos DOSBox: drop a .jsdos bundle, .exe or .zip DOS
-                    game and play it — save states and all
-  · Winamp        — the real Winamp (Webamp) in the browser: drop an .mp3
-                    on the desktop or open one in Finder, play URLs and .m3u
-                    playlists, save your playlist, even load .wsz skins
-  · VLC           — a proper dark VLC-style media player: the showreel films
-                    with custom controls, and any .mp4/.mov/.webm opened from
-                    Finder
-  · Vim           — the real vim.js (the actual Vim, compiled for the
-                    browser): open any text file from Finder and edit it with
-                    real vim keys; :w saves straight back to the file system
-  · Monaco        — the real VS Code editor (Monaco) right in the browser:
-                    code files (.ts/.tsx/.js/.json/.py/…) open here from
-                    Finder with full syntax highlighting, IntelliSense and
-                    ⌘S saving — the runtime is served locally, fully offline
-  · DevTools      — eruda, a real developer console: Console, Elements,
-                    Network, Resources and Sources panels for the machine
-                    itself (⌥⌘I or the Apple menu)
-  · OpenType      — font viewer: drop an .otf/.ttf/.woff font and inspect
-                    it — name, version, outline type — with a specimen at
-                    every point size drawn from the font's own vector paths
-  · TinyMCE       — the real WYSIWYG rich-text editor: open any .rtf or
-                    .whtml document from Finder and edit it visually — bold,
-                    headings, links, images — ⌘S saves back to the file system
-  · IRC           — KiwiIRC, a real IRC chat client: connects over WebSockets
-                    to Libera.Chat, ErgoTestnet and InspIRCd's testnet
-  · BoxedWine     — a real Windows-in-the-browser emulator: drop an .exe or
-                    .zip Windows program and it runs (Wine 1.7.55 served
-                    locally, ~60MB)
-  · Virtual x86   — a full x86 PC emulator: drop an .img disk image or .iso
-                    CD and it boots in a real virtual machine (V86)
-  · Messenger     — encrypted direct messaging over Nostr (NIP-04, the
-                    daedalOS protocol): your keypair is generated locally,
-                    messages are end-to-end encrypted, and it connects to
-                    the same public relay pool
-  · Games         — mini arcade: 2048, Memory, Heap Worm, Binary Pong,
-                    Breakout, Offline Dino, Chess (REAL Stockfish engine,
-                    skill 0-20, play as White or Black, and opening a .pgn
-                    file from Finder reviews it move-by-move), Minesweeper,
-                    Tetris and a real Online Piano — plus the full WASM
-                    games ported from daedalOS (Space Cadet Pinball, Quake
-                    III Arena)                    and my live projects to play — plus TIC-80 (the fantasy
-                    computer: a .tic cart dropped in Finder boots straight
-                    into it), ClassiCube (a Minecraft Classic-compatible
-                    client with a singleplayer world) and DX-Ball (the
-                    classic break-out block breaker, ported from daedalOS)
-  · Terminal      — type 'help' and see what happens (weather is live,
-                    pipes work, \`open <app>\` and \`edit <file>\` launch apps,
-                    and \`python <code>\` runs a REAL CPython 3 interpreter —
-                    Pyodide, served locally, fully offline)
-  · The desktop responds to URLs, just like daedalOS: /?app=notes opens an
-                    app, /?url=https://github.com opens the Browser at a
-                    site, and /?app=browser&url=… launches the Browser with
-                    a page loaded
-
-TIPS
-----
-  · ⌘K or ⌘Space  — Spotlight search
-  · F3 or ⌃↑      — Mission Control
-  · F4            — Launchpad (drag apps to rearrange, drop one on another
-                    to make a folder, long-press an icon to edit — wiggle +
-                    × to remove, double-click a folder name to rename,
-                    drag apps to the bottom strip to pull them out of a
-                    folder)
-  · ⌃⌘Q           — Lock the screen
-  · Apple menu → Restart… / Log Out… — the daedalOS Power menu: clears your
-                    session (files, settings, everything) and starts fresh
-  · Two-finger pinch — Launchpad (Settings → Trackpad & Mouse, replaces
-                    the browser's zoom)
-  · Two-finger swipe up over the wallpaper — Mission Control
-  · Right-click the desktop — Clean Up / Sort By (icons snap to a grid
-                    and never overlap; drag an icon and it snaps into place),
-                    Capture Screen… to record a video of the machine
-                    (saved to Documents)
-  · Hover a running app's Dock icon — a live peek preview of its windows
-                    appears above the shelf (daedalOS's taskbar peek)
-  · Settings → Wallpaper → Menu Bar Clock — NTP Time syncs the clock to a
-                    network time server (daedalOS ntp.js); hover the clock for
-                    the full date, and click it for Notification Center
-  · Esc           — close the machine (or dismiss the topmost surface)
-  · ⌃⌘Space       — Emoji & Symbols
-  · ⌃⌘F           — Enter / exit full screen
-  · ⌘\`           — Cycle windows of the frontmost app
-  · Space         — Quick Look (select a file in Finder)
-  · F11 / F12     — Volume down / up (with on-screen display)
-  · F1 / F2       — Brightness down / up (with on-screen display)
-  · Green ▸ button — tiling menu (Fill, Tile Left/Right, Full Screen)
-  · ⌘Tab (via Control Center) — app switcher
-  · ⌘,            — System Settings
-  · Right-click anything — menus everywhere
-  · Right-click a Finder folder — New Folder / New Text Document
-  · Drag files from your computer onto the desktop — images go to Photos,
-    .txt / .md documents go to Documents
-  · Settings → Wallpaper — rotate the macOS Tahoe wallpapers (Liquid Glass,
-    Tahoe Dark/Light and the Tahoe Beach dynamic series) with the slideshow
-  · Settings → Desktop & Dock — Screen Saver: try Flurry, Aerial, Clock,
-    Matrix or Pipes
-  · Finder — right-click for New Folder / New Text Document / Open Terminal
-    Here; ⌘C / ⌘X / ⌘V to copy, cut and paste files; ⌘I for Get Info; F2 to
-    rename; Pictures folder → Set as Wallpaper
-  · Windows remember their position and size between sessions
-  · Drag a window to the left/right edge — macOS-style tiling preview
-  · Drag a window to the very top — it zooms to full screen
-  · Open the machine with an app pre-loaded: /?app=notes or /?app=games
-
-HOW IT'S BUILT
---------------
-  · Next.js (pages router) — same architecture as the rest of the site
-  · GSAP ScrollTrigger    — pins + scrubs the video section
-  · FFmpeg                — stitches the films into one all-intra
-                            (every-frame-keyframe) file, so scroll-scrubbing
-                            decodes exactly one frame per seek — no
-                            buffering, no flicker, seamless chapters
-  · CSS Modules           — every window, icon and menu hand-rolled
+  · Projects      — the work, with real covers
+  · OpenCode      — my coding agent, running as an in-app workspace
+  · Hex           — voice mode: dictate, clean up with Magic, keep the transcript
+  · Maps          — Jammu, and the places the work has taken me
+  · Terminal      — type 'help' (weather is live, python is real)
+  · VS Code       — Monaco: code files open here with IntelliSense
+  · TextEdit      — plain text with ⌘S saving
+  · VLC           — the film lives in Downloads; open it and it plays
+  · DevTools      — eruda: Console, Elements and Network panels
+  · Particle      — a Canvas2D particle field with five presets
+  · PDF Viewer    — renders real PDFs, starting with my resume
+  · Settings      — wallpaper, dock, appearance, sounds
+  · Safari        — the machine's browser
 
 TIPS
 ----
   · Double-click desktop icons to open files
-  · Drag windows by their title bar — they're fully movable
+  · Drag windows by their title bar; drag to an edge to tile
   · Use the traffic lights to close, minimise or zoom a window
-  · Hover the dock — it magnifies
+  · Space — Quick Look a file in Finder
+  · ⌘K — Spotlight
 
 Enjoy the machine.
 — Aryan
@@ -1139,7 +976,7 @@ export const TERMINAL_COMMANDS: TerminalCommand[] = [
   {
     name: "open",
     help: "Open an app — e.g. open textedit",
-    run: () => "usage: open <app> — try: finder, textedit, notes, photos, maps, games, settings",
+    run: () => "usage: open <app> — try: finder, opencode, hex, maps, terminal, monaco, textedit, settings",
   },
   {
     name: "edit",

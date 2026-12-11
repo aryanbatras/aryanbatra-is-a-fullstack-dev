@@ -162,11 +162,11 @@ export default function MonacoApp({ file, content }: MonacoAppProps) {
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
   const [monaco, setMonaco] = useState<typeof Monaco | null>(null);
   const [status, setStatus] = useState("Loading Monaco…");
-  const [position, setPosition] = useState("Ln 1, Col 1");
+  const [position, setPosition] = useState("Col 1");
   const [lineCount, setLineCount] = useState(1);
   const [langLabel, setLangLabel] = useState("");
-  const [openFiles, setOpenFiles] = useState<VirtualFile[]>([]);
-  const [activeTab, setActiveTab] = useState<string | null>(null);
+  const [openFiles, setOpenFiles] = useState<VirtualFile[]>(() => [VIRTUAL_FILES[0]]);
+  const [activeTab, setActiveTab] = useState<string | null>(VIRTUAL_FILES[0].name);
   const [explorerOpen, setExplorerOpen] = useState(true);
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
@@ -487,6 +487,9 @@ export default function MonacoApp({ file, content }: MonacoAppProps) {
         <div ref={containerRef} className={styles.monacoBody}
           style={{ background: isDark ? "#1e1e1e" : "#fff" }} />
 
+        {/* Integrated terminal lives inside the editor column. */}
+        {terminalOpen && <MiniTerminal />}
+
         {/* Status bar */}
         <div className={styles.monacoStatusbar} style={{ background: isDark ? "#007acc" : "#007acc" }}>
           <span>{langLabel || lang}</span>
@@ -501,9 +504,6 @@ export default function MonacoApp({ file, content }: MonacoAppProps) {
           )}
         </div>
       </div>
-
-      {/* Terminal panel */}
-      {terminalOpen && <MiniTerminal />}
 
       {/* Command Palette overlay */}
       {showCommandPalette && (

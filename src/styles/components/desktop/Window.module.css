@@ -195,6 +195,13 @@
   background: rgba(10, 132, 255, 0.45);
 }
 
+/* Every app fills its window. Window content is a flex row; without this
+   the app root shrink-wraps its intrinsic width instead of stretching. */
+.content > * {
+  flex: 1;
+  min-width: 0;
+}
+
 .resizeHandle {
   touch-action: none;
   position: absolute;

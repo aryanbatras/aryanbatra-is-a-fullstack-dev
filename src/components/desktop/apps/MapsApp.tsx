@@ -14,7 +14,7 @@ interface MapPlace {
 
 /** Real, verifiable places — real coordinates on the real map. */
 const PLACES: MapPlace[] = [
-  { id: "jammu", name: "Jammu", note: "Jammu & Kashmir, India — home", lat: 32.7266, lon: 74.857, color: "#ff3b30" },
+  { id: "jammu", name: "Jammu", note: "Jammu & Kashmir, India — home · 180001", lat: 32.7266, lon: 74.857, color: "#ff3b30" },
   { id: "delhi", name: "New Delhi", note: "Where A2B and CodeVeda work happens", lat: 28.6139, lon: 77.209, color: "#0a84ff" },
   { id: "bangalore", name: "Bengaluru", note: "Sashel engineering", lat: 12.9716, lon: 77.5946, color: "#30d158" },
   { id: "stockholm", name: "Stockholm", note: "Polarions (Sweden)", lat: 59.3293, lon: 18.0686, color: "#bf5af2" },

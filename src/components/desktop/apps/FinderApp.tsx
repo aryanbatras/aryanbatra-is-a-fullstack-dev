@@ -93,6 +93,10 @@ export interface FinderFile {
   appId: string;
   /** Document path (e.g. a PDF) opened by the pdf app when present. */
   src?: string;
+  /** Cover image used instead of a generic document icon. */
+  thumb?: string;
+  /** Plain-text body for built-in documents (README, About Me). */
+  content?: string;
   /** Internet-location (.url) target — opens the Browser at this URL. */
   url?: string;
   /** ISO date — custom files have a real creation date. */
@@ -132,11 +136,57 @@ const WEB_FILES: FinderFile[] = WEB_SHORTCUTS.map((s) => ({
 
 const HOME_FILES: FinderFile[] = [
   { id: "resume", name: "Resume.pdf", kind: "PDF Document", icon: "file-text", size: "2.1 MB", appId: "resume", src: "/aryan/aryan_resume.pdf" },
-  { id: "showreel", name: "showreel.mp4", kind: "MPEG-4 Movie", icon: "film", size: "20 MB", appId: "videos" },
-  { id: "readme", name: "README.txt", kind: "Plain Text", icon: "book-open", size: "2 KB", appId: "textedit" },
-  { id: "about", name: "About Me.txt", kind: "Plain Text", icon: "user", size: "4 KB", appId: "textedit" },
-  { id: "notes", name: "Notes", kind: "Folder", icon: "folder", size: "--", appId: "notes" },
-  { id: "photos", name: "Photos", kind: "Folder", icon: "folder", size: "--", appId: "photos" },
+  { id: "showreel", name: "showreel.mp4", kind: "MPEG-4 Movie", icon: "film", size: "20 MB", appId: "vlc", src: "/aryan/showreel_a.mp4" },
+  {
+    id: "readme",
+    name: "README.txt",
+    kind: "Plain Text",
+    icon: "book-open",
+    size: "2 KB",
+    appId: "textedit",
+    content: `Aryan Batra — Software Engineer
+
+This machine is the real thing, rebuilt for the browser: Finder, a terminal,
+VS Code, OpenCode and voice-first Hex all run here.
+
+Start with the desktop:
+  Projects   the work, with real covers
+  Resume     one page, PDF
+  About Me   the short version
+  Showreel   in Downloads — it only loads when you open it
+
+Elsewhere:
+  aryanbatras.com      the site
+  github.com/aryanbatras
+  linkedin.com/in/aryanbatra
+  batraaryan03@gmail.com
+
+Built with Next.js, React and care.`,
+  },
+  {
+    id: "about",
+    name: "About Me.txt",
+    kind: "Plain Text",
+    icon: "user",
+    size: "4 KB",
+    appId: "textedit",
+    content: `I am Aryan Batra, a software engineer in Jammu, India.
+
+I started with graphics and systems: a multithreaded 3D ray tracer in pure
+Java, then DSA-in-3D to see the data structures move.
+
+Production came next. At Sashel I worked across a 30+ microservice Java
+ecosystem on AWS. At A2B Digital Solutions I shipped 50+ Spring Boot APIs,
+Flyway migrations, document pipelines and full observability.
+
+Today I run 100xsystems, an open EdTech ecosystem for deep systems
+engineering, and I still build the interface myself.
+
+The Book of Rose is my philosophical book, with two special editions:
+Rose's Diary and Whispers of Pure Heart.
+
+batraaryan03@gmail.com`,
+  },
   { id: "projects", name: "Projects", kind: "Folder", icon: "folder", size: "--", appId: "projects" },
   { id: "maps", name: "Maps", kind: "Folder", icon: "folder", size: "--", appId: "maps" },
 ];
@@ -144,40 +194,27 @@ const HOME_FILES: FinderFile[] = [
 /** Each sidebar location shows its own files, like a real Finder. */
 const FILE_SETS: Record<string, FinderFile[]> = {
   Recents: [
-    { id: "rec-showreel", name: "showreel.mp4", kind: "MPEG-4 Movie", icon: "film", size: "20 MB", appId: "videos" },
+    { id: "rec-showreel", name: "showreel.mp4", kind: "MPEG-4 Movie", icon: "film", size: "20 MB", appId: "vlc", src: "/aryan/showreel_a.mp4" },
     { id: "rec-resume", name: "Resume.pdf", kind: "PDF Document", icon: "file-text", size: "2.1 MB", appId: "resume" },
-    { id: "rec-readme", name: "README.txt", kind: "Plain Text", icon: "book-open", size: "2 KB", appId: "textedit" },
-    { id: "rec-about", name: "About Me.txt", kind: "Plain Text", icon: "user", size: "4 KB", appId: "textedit" },
     { id: "rec-projects", name: "Projects", kind: "Folder", icon: "folder", size: "--", appId: "projects" },
-    { id: "rec-a2b-offer", name: "Offer Letter — A2B Digital.pdf", kind: "PDF Document", icon: "file-text", size: "~1 MB", appId: "pdf", src: "/aryan/documents/a2b-offer-letter.pdf" },
-    { id: "rec-sashel-cert", name: "Certificate — Sashel.pdf", kind: "PDF Document", icon: "file-text", size: "~1 MB", appId: "pdf", src: "/aryan/documents/sashel-certificate.pdf" },
   ],
   Desktop: [
     { id: "d-about", name: "About Me", kind: "Application", icon: "user", size: "--", appId: "about" },
     { id: "d-resume", name: "Resume", kind: "Application", icon: "file-text", size: "--", appId: "resume" },
     { id: "d-projects", name: "Projects", kind: "Application", icon: "folder", size: "--", appId: "projects" },
-    { id: "d-notes", name: "Notes", kind: "Application", icon: "sticky-note", size: "--", appId: "notes" },
-    { id: "d-photos", name: "Photos", kind: "Application", icon: "image", size: "--", appId: "photos" },
-    { id: "d-videos", name: "Videos", kind: "Application", icon: "film", size: "--", appId: "videos" },
-    { id: "d-maps", name: "Maps", kind: "Application", icon: "map", size: "--", appId: "maps" },
-    { id: "d-readme", name: "Read Me", kind: "Application", icon: "book-open", size: "--", appId: "readme" },
-    { id: "d-textedit", name: "TextEdit", kind: "Application", icon: "file-text", size: "--", appId: "textedit" },
+    { id: "d-opencode", name: "OpenCode", kind: "Application", icon: "terminal", size: "--", appId: "opencode" },
+    { id: "d-hex", name: "Hex", kind: "Application", icon: "globe", size: "--", appId: "hex" },
   ],
   Documents: [
     { id: "doc-resume", name: "Resume.pdf", kind: "PDF Document", icon: "file-text", size: "2.1 MB", appId: "resume" },
-    { id: "doc-readme", name: "README.txt", kind: "Plain Text", icon: "book-open", size: "2 KB", appId: "textedit" },
-    { id: "doc-about", name: "About Me.txt", kind: "Plain Text", icon: "user", size: "4 KB", appId: "textedit" },
-    { id: "doc-games", name: "Games", kind: "Folder", icon: "gamepad", size: "--", appId: "games" },
+    { id: "doc-readme", name: "README.txt", kind: "Plain Text", icon: "book-open", size: "2 KB", appId: "textedit", content: README_TEXT },
+    { id: "doc-about", name: "About Me.txt", kind: "Plain Text", icon: "user", size: "4 KB", appId: "textedit", content: RESUME.summary },
     { id: "doc-textedit", name: "TextEdit", kind: "Application", icon: "file-text", size: "--", appId: "textedit" },
     ...WEB_FILES,
   ],
   Downloads: [
-    { id: "dl-showreel", name: "showreel.mp4", kind: "MPEG-4 Movie", icon: "film", size: "20 MB", appId: "videos" },
+    { id: "dl-showreel", name: "showreel.mp4", kind: "MPEG-4 Movie", icon: "film", size: "20 MB", appId: "vlc", src: "/aryan/showreel_a.mp4" },
     { id: "dl-resume", name: "Resume.pdf", kind: "PDF Document", icon: "file-text", size: "2.1 MB", appId: "resume" },
-    { id: "dl-a2b-offer", name: "Offer Letter — A2B Digital.pdf", kind: "PDF Document", icon: "file-text", size: "~1 MB", appId: "pdf", src: "/aryan/documents/a2b-offer-letter.pdf" },
-    { id: "dl-a2b-offer-email", name: "Offer Letter Email — A2B Digital.pdf", kind: "PDF Document", icon: "file-text", size: "~1 MB", appId: "pdf", src: "/aryan/documents/a2b-offer-letter-email.pdf" },
-    { id: "dl-sashel-letter", name: "Experience Letter — Sashel.pdf", kind: "PDF Document", icon: "file-text", size: "~1 MB", appId: "pdf", src: "/aryan/documents/sashel-experience-letter.pdf" },
-    { id: "dl-sashel-cert", name: "Certificate — Sashel.pdf", kind: "PDF Document", icon: "file-text", size: "~1 MB", appId: "pdf", src: "/aryan/documents/sashel-certificate.pdf" },
   ],
 };
 
@@ -204,12 +241,13 @@ FILE_SETS["Projects"] = projects
   .filter((p) => p.liveUrl || p.githubUrl)
   .map((p) => ({
     id: `proj-${p.id}`,
-    name: `${p.title}.url`,
-    kind: "Internet Location",
+    name: p.title,
+    kind: "Project",
     icon: "globe",
-    size: "--",
+    size: p.sortDate?.slice(0, 4) ?? "Project",
     appId: "website",
     url: p.liveUrl ?? p.githubUrl ?? "",
+    thumb: p.imageUrl,
     createdAt: p.sortDate ? `${p.sortDate}T00:00:00Z` : undefined,
   }));
 
@@ -804,7 +842,7 @@ export default function FinderApp({
         return;
       }
       if (file.kind === "Folder") return;
-      onOpenApp(file.appId, file.src, file.name, file.url);
+      onOpenApp(file.appId, file.src, file.name, file.url, file.content);
       return;
     }
     // Images preview in Quick Look (their bytes are the picture — never
@@ -857,7 +895,7 @@ export default function FinderApp({
       }
       return;
     }
-    onOpenApp(file.appId, file.src, file.name, file.url);
+    onOpenApp(file.appId, file.src, file.name, file.url, file.content);
   };
 
   /* --------------------------- context menu --------------------------- */
@@ -1696,7 +1734,17 @@ export default function FinderApp({
                   onDrop={(e) => onDropItem(file, e)}
                   onDragEnd={clearDrag}
                 >
-                  {file.kind === "Image" && file.src ? (
+                  {file.thumb ? (
+                    <img
+                      src={file.thumb}
+                      alt=""
+                      width={64}
+                      height={46}
+                      draggable={false}
+                      loading="lazy"
+                      className={styles.finderProjectThumb}
+                    />
+                  ) : file.kind === "Image" && file.src ? (
                     <img
                       src={file.src}
                       alt={file.name}
@@ -1823,7 +1871,17 @@ export default function FinderApp({
                     onDragEnd={clearDrag}
                   >
                     <span className={styles.finderListName}>
-                      {file.kind === "Image" && file.src ? (
+                      {file.thumb ? (
+                        <img
+                          src={file.thumb}
+                          alt=""
+                          width={26}
+                          height={20}
+                          draggable={false}
+                          loading="lazy"
+                          className={styles.finderThumbSmall}
+                        />
+                      ) : file.kind === "Image" && file.src ? (
                         <img
                           src={file.src}
                           alt=""

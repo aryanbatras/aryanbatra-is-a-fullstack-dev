@@ -70,6 +70,8 @@ const PaintApp = React.lazy(() => import("@/components/desktop/apps/PaintApp"));
 const PdfViewerApp = React.lazy(() => import("@/components/desktop/apps/PdfViewerApp"));
 const TextEditApp = React.lazy(() => import("@/components/desktop/apps/TextEditApp"));
 const MarkdownApp = React.lazy(() => import("@/components/desktop/apps/MarkdownApp"));
+const OpenCodeApp = React.lazy(() => import("@/components/desktop/apps/OpenCodeApp"));
+const HexApp = React.lazy(() => import("@/components/desktop/apps/HexApp"));
 const IrcApp = React.lazy(() => import("@/components/desktop/apps/IrcApp"));
 const MessengerApp = React.lazy(() => import("@/components/desktop/apps/MessengerApp"));
 const DevToolsApp = React.lazy(() => import("@/components/desktop/apps/DevToolsApp"));
@@ -931,14 +933,6 @@ const MOBILE_BP = 768;
       openWebUrl("https://github.com/aryanbatras", "GitHub");
       return;
     }
-    if (appId === "opencode") {
-      openWebUrl("https://opencode.ai", "OpenCode");
-      return;
-    }
-    if (appId === "hex") {
-      openWebUrl("https://hex.tech", "Hex");
-      return;
-    }
     manager.openWindow(appId, { maximized: isMobile });
     sounds.pop();
   };
@@ -1052,9 +1046,9 @@ const MOBILE_BP = 768;
   };
   // Movies open in the VLC player, each with its own data URL.
   const [vlcDocs, setVlcDocs] = useState<Record<string, { file?: string }>>({});
-  const openVlc = (file?: string) => {
+  const openVlc = (file?: string, title?: string) => {
     const id = manager.openWindow("vlc", {
-      title: file ?? "VLC",
+      title: title ?? file?.split("/").pop() ?? "VLC",
       multi: true,
     });
     setVlcDocs((m) => ({ ...m, [id]: { file } }));
@@ -1109,8 +1103,9 @@ const MOBILE_BP = 768;
     else if (appId === "textedit") openTextEdit(name ?? "Untitled.txt", content);
     else if (appId === "chess") openChess(name ?? "game.pgn");
     else if (appId === "webamp") openWebamp(name ?? "track.mp3");
-    // Movies resolve their data URL by file name inside VlcApp.
-    else if (appId === "vlc") openVlc(name ?? "Movie");
+    // Movies resolve their data URL by file name inside VlcApp; showreel
+    // paths stream straight from /public the first time it is opened.
+    else if (appId === "vlc") openVlc(src, name);
     else if (appId === "monaco") openMonaco(name ?? "untitled.ts", content);
     else if (appId === "tic80") openTic80(name ?? "cart.tic");
     else if (appId === "emulator" || appId === "ruffle")
@@ -2255,8 +2250,11 @@ const MOBILE_BP = 768;
                   onEmptyBin={requestEmptyTrash}
                   initialLocation={finderLocs.current[win.id]}
                 />
-              ) : win.appId === "pdf" ? (
-                <PdfViewerApp src={pdfSrcs[win.id] ?? ""} title={win.title} />
+              ) : win.appId === "pdf" || win.appId === "pdfviewer" ? (
+                <PdfViewerApp
+                  src={pdfSrcs[win.id] ?? "/aryan/aryan_resume.pdf"}
+                  title={win.title}
+                />
               ) : win.appId === "website" ? (
                 <WebsiteApp
                   initialUrl={webUrls[win.id]}
@@ -2341,6 +2339,10 @@ const MOBILE_BP = 768;
                 <RuffleApp file={emuDocs[win.id]?.name} />
               ) : win.appId === "pglite" ? (
                 <PGliteApp />
+              ) : win.appId === "opencode" ? (
+                <OpenCodeApp />
+              ) : win.appId === "hex" ? (
+                <HexApp />
               ) : win.appId === "sqlstudio" ? (
                 <SQLStudioApp />
               ) : win.appId === "esbuild" ? (
