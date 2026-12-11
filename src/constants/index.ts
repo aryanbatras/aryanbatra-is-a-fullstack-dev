@@ -62,7 +62,7 @@ export {
 } from "./video";
 
 // 3D Scene constants
-export const MODEL_PATH = "/aryan/models/tripo_animated_frog.glb";
+export const MODEL_PATH = "/assets/model.glb";
 
 export const RESPONSIVE_POSITIONS = {
   mobile: { baseX: 0, baseY: 0, baseZ: 0, rotY: 0, rotZ: 0, finalRotY: 0, scaleMultiplier: 0.6 },
